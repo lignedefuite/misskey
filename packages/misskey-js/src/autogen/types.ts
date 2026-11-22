@@ -4085,6 +4085,8 @@ export type components = {
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
+            remoteCreatedAt: string | null;
+            /** Format: date-time */
             updatedAt: string | null;
             /** Format: date-time */
             lastFetchedAt: string | null;

@@ -25,6 +25,12 @@ export class MiUser {
 	})
 	public lastFetchedAt: Date | null;
 
+	@Column('timestamp with time zone', {
+		nullable: true,
+		comment: 'The account creation date reported by the remote actor, if available.',
+	})
+	public remoteCreatedAt: Date | null;
+
 	@Index()
 	@Column('timestamp with time zone', {
 		nullable: true,

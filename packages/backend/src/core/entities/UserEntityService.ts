@@ -533,6 +533,7 @@ export class UserEntityService implements OnModuleInit {
 				.then(xs => xs.length === 0 ? null : xs.filter(x => x != null))
 				: null,
 				createdAt: this.idService.parse(user.id).date.toISOString(),
+				remoteCreatedAt: user.host != null && user.remoteCreatedAt != null ? user.remoteCreatedAt.toISOString() : null,
 				updatedAt: user.updatedAt ? user.updatedAt.toISOString() : null,
 				lastFetchedAt: user.lastFetchedAt ? user.lastFetchedAt.toISOString() : null,
 				bannerUrl: user.bannerId == null ? null : user.bannerUrl,

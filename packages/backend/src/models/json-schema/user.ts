@@ -226,6 +226,11 @@ export const packedUserDetailedNotMeOnlySchema = {
 			nullable: false, optional: false,
 			format: 'date-time',
 		},
+		remoteCreatedAt: {
+			type: 'string',
+			nullable: true, optional: false,
+			format: 'date-time',
+		},
 		updatedAt: {
 			type: 'string',
 			nullable: true, optional: false,

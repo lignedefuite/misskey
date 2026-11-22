@@ -98,7 +98,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 							</dl>
 							<dl class="field">
 								<dt class="name"><i class="ti ti-calendar ti-fw"></i> {{ i18n.ts.registeredDate }}</dt>
-								<dd class="value">{{ dateString(user.createdAt) }} (<MkTime :time="user.createdAt"/>)</dd>
+								<dd v-if="user.host == null" class="value">{{ dateString(user.createdAt) }} (<MkTime :time="user.createdAt"/>)</dd>
+								<dd v-else-if="user.remoteCreatedAt" class="value">{{ dateString(user.remoteCreatedAt) }} (<MkTime :time="user.remoteCreatedAt"/>)</dd>
+								<dd v-else class="value">{{ i18n.ts.unknown }} ({{ i18n.ts.registeredAt }}: {{ dateString(user.createdAt) }})</dd>
 							</dl>
 						</div>
 						<div v-if="user.fields.length > 0" class="fields">

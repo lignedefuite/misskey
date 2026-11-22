@@ -52,6 +52,12 @@ import type { IActor, ICollection, IObject, IOrderedCollection } from '../type.j
 const nameLength = 128;
 const summaryLength = 2048;
 
+function parseRemoteCreatedAt(published: string | undefined): Date | null {
+	if (published == null) return null;
+	const date = new Date(published);
+	return Number.isNaN(date.getTime()) ? null : date;
+}
+
 type Field = Record<'name' | 'value', string>;
 
 @Injectable()
@@ -372,6 +378,7 @@ export class ApPersonService implements OnModuleInit {
 					avatarId: null,
 					bannerId: null,
 					lastFetchedAt: new Date(),
+					remoteCreatedAt: parseRemoteCreatedAt(person.published),
 					name: truncate(person.name, nameLength),
 					isLocked: person.manuallyApprovesFollowers,
 					movedToUri: person.movedTo,
@@ -555,8 +562,11 @@ export class ApPersonService implements OnModuleInit {
 			}
 		}
 
+		const remoteCreatedAt = parseRemoteCreatedAt(person.published);
+
 		const updates = {
 			lastFetchedAt: new Date(),
+			...(remoteCreatedAt != null ? { remoteCreatedAt } : {}),
 			inbox: person.inbox,
 			sharedInbox: person.sharedInbox ?? person.endpoints?.sharedInbox ?? null,
 			followersUri: person.followers ? getApId(person.followers) : undefined,
