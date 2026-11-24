@@ -34,6 +34,17 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<div :class="$style.syncHint">{{ i18n.ts._emojiCategorySettings.syncHint }}</div>
 			</div>
 
+			<div :class="$style.syncList">
+				<div :class="$style.syncRow">
+					<div :class="$style.syncLabel"><i class="ti ti-clock"></i> {{ i18n.ts.recentUsed }}</div>
+					<MkSwitch :modelValue="showRecent" @update:modelValue="(v: boolean) => commitDisplay('emojiPickerShowRecent', v)"/>
+				</div>
+				<div :class="$style.syncRow">
+					<div :class="$style.syncLabel"><i class="ti ti-star"></i> {{ i18n.ts.favorites }}</div>
+					<MkSwitch :modelValue="showFavorites" @update:modelValue="(v: boolean) => commitDisplay('emojiPickerShowFavorites', v)"/>
+				</div>
+			</div>
+
 			<div :class="$style.list">
 				<div v-for="cat in categories" :key="cat" :class="$style.row">
 					<div :class="$style.labelWrap">
@@ -81,6 +92,12 @@ const expandMode = computed({
 
 // prefer.s は非リアクティブなので、UI更新には prefer.r (ref) を参照する
 const overrides = prefer.r.emojiCategoryOverrides;
+const showRecent = prefer.r.emojiPickerShowRecent;
+const showFavorites = prefer.r.emojiPickerShowFavorites;
+
+function commitDisplay(key: 'emojiPickerShowRecent' | 'emojiPickerShowFavorites', value: boolean): void {
+	prefer.commit(key, value);
+}
 
 const categories = computed(() => {
 	const set = new Set<string>();

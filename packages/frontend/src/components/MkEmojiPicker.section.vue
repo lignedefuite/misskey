@@ -22,7 +22,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		>
 			<MkCustomEmoji v-if="emoji[0] === ':'" class="emoji" :name="emoji" :normal="true" :fallbackToImage="true"/>
 			<MkEmoji v-else class="emoji" :emoji="emoji" :normal="true"/>
-			<span class="star" :class="{ active: isFavorite(emoji) }" role="button" tabindex="-1" :title="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(emoji)" @click.stop.prevent="toggleFavorite(emoji)">
+			<span v-if="showFavorites" class="star" :class="{ active: isFavorite(emoji) }" role="button" tabindex="-1" :title="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(emoji)" @click.stop.prevent="toggleFavorite(emoji)">
 				<i :class="isFavorite(emoji) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
 			</span>
 		</button>
@@ -58,7 +58,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		>
 			<MkCustomEmoji v-if="emoji[0] === ':'" class="emoji" :name="emoji" :normal="true"/>
 			<MkEmoji v-else class="emoji" :emoji="emoji" :normal="true"/>
-			<span class="star" :class="{ active: isFavorite(emoji) }" role="button" tabindex="-1" :title="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(emoji)" @click.stop.prevent="toggleFavorite(emoji)">
+			<span v-if="showFavorites" class="star" :class="{ active: isFavorite(emoji) }" role="button" tabindex="-1" :title="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(emoji)" @click.stop.prevent="toggleFavorite(emoji)">
 				<i :class="isFavorite(emoji) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
 			</span>
 		</button>
@@ -89,6 +89,7 @@ const props = defineProps<{
 }>();
 
 const { isFavorite, toggleFavorite } = useEmojiFavorites();
+const showFavorites = prefer.r.emojiPickerShowFavorites;
 
 const emit = defineEmits<{
 	(ev: 'chosen', v: string, event: PointerEvent): void;

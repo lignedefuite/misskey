@@ -302,6 +302,14 @@ export const PREF_DEF = definePreferences({
 		accountDependent: true,
 		default: false,
 	},
+	emojiPickerShowRecent: {
+		accountDependent: true,
+		default: true,
+	},
+	emojiPickerShowFavorites: {
+		accountDependent: true,
+		default: true,
+	},
 	emojiFavorites: {
 		accountDependent: true,
 		default: [] as string[],
