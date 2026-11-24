@@ -33,6 +33,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 					@click="chosen(emoji, $event)"
 				>
 					<MkCustomEmoji class="emoji" :name="emoji.name" :fallbackToImage="true"/>
+					<span class="star" :class="{ active: isFavorite(getKey(emoji)) }" role="button" tabindex="-1" :title="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(getKey(emoji))" @click.stop.prevent="toggleFavorite(getKey(emoji))">
+						<i :class="isFavorite(getKey(emoji)) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
+					</span>
 				</button>
 			</div>
 			<div v-if="searchResultUnicode.length > 0" class="body">
@@ -45,6 +48,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 					@click="chosen(emoji, $event)"
 				>
 					<MkEmoji class="emoji" :emoji="emoji.char"/>
+					<span class="star" :class="{ active: isFavorite(getKey(emoji)) }" role="button" tabindex="-1" :title="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(getKey(emoji))" @click.stop.prevent="toggleFavorite(getKey(emoji))">
+						<i :class="isFavorite(getKey(emoji)) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
+					</span>
 				</button>
 			</div>
 		</section>
@@ -64,6 +70,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 					>
 						<MkCustomEmoji v-if="!emoji.hasOwnProperty('char')" class="emoji" :name="getKey(emoji)" :normal="true"/>
 						<MkEmoji v-else class="emoji" :emoji="getKey(emoji)" :normal="true"/>
+						<span class="star" :class="{ active: isFavorite(getKey(emoji)) }" role="button" tabindex="-1" :title="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(getKey(emoji))" @click.stop.prevent="toggleFavorite(getKey(emoji))">
+						<i :class="isFavorite(getKey(emoji)) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
+					</span>
 					</button>
 					<button v-tooltip="i18n.ts.settings" class="_button config" @click="settings"><i class="ti ti-settings"></i></button>
 				</div>
@@ -83,6 +92,30 @@ SPDX-License-Identifier: AGPL-3.0-only
 					>
 						<MkCustomEmoji v-if="!emoji.hasOwnProperty('char')" class="emoji" :name="getKey(emoji)" :normal="true"/>
 						<MkEmoji v-else class="emoji" :emoji="getKey(emoji)" :normal="true"/>
+						<span class="star" :class="{ active: isFavorite(getKey(emoji)) }" role="button" tabindex="-1" :title="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(getKey(emoji))" @click.stop.prevent="toggleFavorite(getKey(emoji))">
+						<i :class="isFavorite(getKey(emoji)) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
+					</span>
+					</button>
+				</div>
+			</section>
+
+			<section v-if="favoriteEmojisDef.length > 0">
+				<header class="_acrylic"><i class="ti ti-star ti-fw"></i> {{ i18n.ts.favorites }}</header>
+				<div class="body">
+					<button
+						v-for="emoji in favoriteEmojisDef"
+						:key="getKey(emoji)"
+						class="_button item"
+						:disabled="!canReact(emoji)"
+						:data-emoji="getKey(emoji)"
+						@pointerenter="computeButtonTitle"
+						@click="chosen(emoji, $event)"
+					>
+						<MkCustomEmoji v-if="!emoji.hasOwnProperty('char')" class="emoji" :name="getKey(emoji)" :normal="true"/>
+						<MkEmoji v-else class="emoji" :emoji="getKey(emoji)" :normal="true"/>
+						<span class="star" :class="{ active: isFavorite(getKey(emoji)) }" role="button" tabindex="-1" :title="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(getKey(emoji)) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(getKey(emoji))" @click.stop.prevent="toggleFavorite(getKey(emoji))">
+							<i :class="isFavorite(getKey(emoji)) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
+						</span>
 					</button>
 				</div>
 			</section>
@@ -146,6 +179,7 @@ import { checkReactionPermissions } from '@/utility/check-reaction-permissions.j
 import { prefer } from '@/preferences.js';
 import { useRouter } from '@/router.js';
 import { haptic } from '@/utility/haptic.js';
+import { useEmojiFavorites } from '@/utility/emoji-favorites.js';
 
 const router = useRouter();
 
@@ -176,12 +210,16 @@ const {
 } = prefer.r;
 
 const recentlyUsedEmojis = store.r.recentlyUsedEmojis;
+const { favorites, isFavorite, toggleFavorite } = useEmojiFavorites();
 
 const recentlyUsedEmojisDef = computed(() => {
 	return recentlyUsedEmojis.value.map(getDef);
 });
 const pinnedEmojisDef = computed(() => {
 	return pinned.value?.map(getDef);
+});
+const favoriteEmojisDef = computed(() => {
+	return favorites.value.map(getDef);
 });
 
 const pinned = computed(() => props.pinnedEmojis);
@@ -442,7 +480,8 @@ function getDef(emoji: string): string | Misskey.entities.EmojiSimple | UnicodeE
 /** @see MkEmojiPicker.section.vue */
 function computeButtonTitle(ev: PointerEvent): void {
 	const elm = ev.target as HTMLElement;
-	const emoji = elm.dataset.emoji as string;
+	const emoji = elm.dataset.emoji;
+	if (!emoji) return;
 	elm.title = getEmojiName(emoji);
 }
 
@@ -540,6 +579,34 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+.star {
+	position: absolute;
+	top: 1px;
+	right: 1px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	font-size: 10px;
+	line-height: 1;
+	color: var(--MI_THEME-fg);
+	background: var(--MI_THEME-panel);
+	opacity: 0.28;
+	transition: opacity 0.15s, color 0.15s;
+
+	&:hover {
+		opacity: 1;
+	}
+
+	&.active {
+		opacity: 1;
+		color: var(--MI_THEME-accent);
+	}
+}
+
 .omfetrab {
 	$pad: 8px;
 

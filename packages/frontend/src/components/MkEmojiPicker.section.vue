@@ -22,6 +22,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 		>
 			<MkCustomEmoji v-if="emoji[0] === ':'" class="emoji" :name="emoji" :normal="true" :fallbackToImage="true"/>
 			<MkEmoji v-else class="emoji" :emoji="emoji" :normal="true"/>
+			<span class="star" :class="{ active: isFavorite(emoji) }" role="button" tabindex="-1" :title="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(emoji)" @click.stop.prevent="toggleFavorite(emoji)">
+				<i :class="isFavorite(emoji) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
+			</span>
 		</button>
 	</div>
 </section>
@@ -55,6 +58,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 		>
 			<MkCustomEmoji v-if="emoji[0] === ':'" class="emoji" :name="emoji" :normal="true"/>
 			<MkEmoji v-else class="emoji" :emoji="emoji" :normal="true"/>
+			<span class="star" :class="{ active: isFavorite(emoji) }" role="button" tabindex="-1" :title="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-label="isFavorite(emoji) ? i18n.ts.unfavorite : i18n.ts.favorite" :aria-pressed="isFavorite(emoji)" @click.stop.prevent="toggleFavorite(emoji)">
+				<i :class="isFavorite(emoji) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
+			</span>
 		</button>
 	</div>
 </section>
@@ -66,6 +72,7 @@ import { getEmojiName } from '@@/js/emojilist.js';
 import type { Ref } from 'vue';
 import type { CustomEmojiFolderTree } from '@@/js/emojilist.js';
 import { i18n } from '@/i18n.js';
+import { useEmojiFavorites } from '@/utility/emoji-favorites.js';
 import { customEmojis } from '@/custom-emojis.js';
 import { prefer } from '@/preferences.js';
 import { isCustomEmojiVisible } from '@/utility/emoji-category-visibility.js';
@@ -80,6 +87,8 @@ const props = defineProps<{
 	/** 展開状態を記憶するための一意キー */
 	stateKey?: string;
 }>();
+
+const { isFavorite, toggleFavorite } = useEmojiFavorites();
 
 const emit = defineEmits<{
 	(ev: 'chosen', v: string, event: PointerEvent): void;
@@ -121,7 +130,8 @@ function toggleShown(): void {
 /** @see MkEmojiPicker.vue */
 function computeButtonTitle(ev: PointerEvent): void {
 	const elm = ev.target as HTMLElement;
-	const emoji = elm.dataset.emoji as string;
+	const emoji = elm.dataset.emoji;
+	if (!emoji) return;
 	elm.title = getEmojiName(emoji);
 }
 
@@ -129,3 +139,33 @@ function nestedChosen(emoji: string, ev: PointerEvent) {
 	emit('chosen', emoji, ev);
 }
 </script>
+
+<style lang="scss" scoped>
+.star {
+	position: absolute;
+	top: 1px;
+	right: 1px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	font-size: 10px;
+	line-height: 1;
+	color: var(--MI_THEME-fg);
+	background: var(--MI_THEME-panel);
+	opacity: 0.28;
+	transition: opacity 0.15s, color 0.15s;
+
+	&:hover {
+		opacity: 1;
+	}
+
+	&.active {
+		opacity: 1;
+		color: var(--MI_THEME-accent);
+	}
+}
+</style>

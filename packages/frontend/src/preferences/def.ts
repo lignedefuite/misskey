@@ -298,6 +298,11 @@ export const PREF_DEF = definePreferences({
 	emojiPickerStyle: {
 		default: 'auto' as 'auto' | 'popup' | 'drawer',
 	},
+	emojiFavorites: {
+		accountDependent: true,
+		default: [] as string[],
+		mergeStrategy: (a, b) => [...new Set([...a, ...b])],
+	},
 	squareAvatars: {
 		default: false,
 	},
