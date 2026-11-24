@@ -82,7 +82,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</section>
 
 			<XSection
-				v-if="showRecent && recentlyUsedEmojis != null && recentlyUsedEmojis.length > 0"
+				v-if="showRecent"
 				:initialShown="true"
 				stateKey="recent"
 				:emojis="recentlyUsedEmojis"
@@ -94,7 +94,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</XSection>
 
 			<XSection
-				v-if="showFavorites && favorites != null && favorites.length > 0"
+				v-if="showFavorites"
 				:initialShown="true"
 				stateKey="favorites"
 				:emojis="favorites"
