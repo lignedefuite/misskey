@@ -21,7 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<button v-tooltip="i18n.ts._emojiCategorySettings.title" class="_button settingsButton" @click="openCategorySettings"><i class="ti ti-settings ti-fw"></i></button>
 	<button v-tooltip="i18n.ts.windowMaximize" class="_button expandButton" :aria-pressed="expanded" @click="toggleExpanded"><i :class="expanded ? 'ti ti-minimize' : 'ti ti-maximize'"></i></button>
 	<!-- FirefoxのTabフォーカスが想定外の挙動となるためtabindex="-1"を追加 https://github.com/misskey-dev/misskey/issues/10744 -->
-	<div ref="emojisEl" class="emojis" tabindex="-1">
+	<div ref="emojisEl" class="emojis" tabindex="-1" @pointerover="onEmojiPointerOver" @pointermove="onEmojiPointerMove" @pointerleave="hidePreview" @pointerdown="hidePreview">
 		<section class="result">
 			<div v-if="searchResultCustom.length > 0" class="body">
 				<button
@@ -30,6 +30,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					class="_button item"
 					:disabled="!canReact(emoji)"
 					:title="emoji.name"
+					:data-emoji="getKey(emoji)"
 					tabindex="0"
 					@click="chosen(emoji, $event)"
 				>
@@ -45,6 +46,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					:key="emoji.name"
 					class="_button item"
 					:title="emoji.name"
+					:data-emoji="getKey(emoji)"
 					tabindex="0"
 					@click="chosen(emoji, $event)"
 				>
@@ -142,6 +144,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<XSection v-for="category in categories" :key="category" :emojis="emojiCharByCategory.get(category) ?? []" :hasChildSection="false" :stateKey="`emoji:${category}`" @chosen="chosen">{{ category }}</XSection>
 		</div>
 	</div>
+	<Teleport to="body">
+		<div v-if="preview && previewName" class="emojiPreview" :style="previewStyle">
+			<div class="previewEmoji" :aria-hidden="true">
+				<MkCustomEmoji v-if="preview.key.startsWith(':')" :name="preview.key" :normal="true" class="previewEmojiImage"/>
+				<MkEmoji v-else :emoji="preview.key" :normal="true" class="previewEmojiImage"/>
+			</div>
+			<span class="previewName">{{ previewName }}</span>
+		</div>
+	</Teleport>
 	<div class="tabs">
 		<button class="_button tab" :class="{ active: tab === 'index' }" @click="tab = 'index'"><i class="ti ti-asterisk ti-fw"></i></button>
 		<button class="_button tab" :class="{ active: tab === 'custom' }" @click="tab = 'custom'"><i class="ti ti-mood-happy ti-fw"></i></button>
@@ -152,7 +163,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { ref, useTemplateRef, computed, watch, onMounted } from 'vue';
+import { ref, useTemplateRef, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import * as Misskey from 'misskey-js';
 import {
 	emojilist,
@@ -181,6 +192,7 @@ import { prefer } from '@/preferences.js';
 import { useRouter } from '@/router.js';
 import { haptic } from '@/utility/haptic.js';
 import { useEmojiFavorites } from '@/utility/emoji-favorites.js';
+import { useEmojiPreview } from '@/utility/emoji-preview.js';
 
 const router = useRouter();
 
@@ -219,6 +231,7 @@ function toggleExpanded(): void {
 
 const recentlyUsedEmojis = store.r.recentlyUsedEmojis;
 const { favorites, isFavorite, toggleFavorite } = useEmojiFavorites();
+const { preview, showPreview, movePreview, hidePreview } = useEmojiPreview();
 
 const recentlyUsedEmojisDef = computed(() => {
 	return recentlyUsedEmojis.value.map(getDef);
@@ -943,5 +956,46 @@ defineExpose({
 			}
 		}
 	}
+}
+
+.emojiPreview {
+	position: fixed;
+	z-index: 1000000;
+	pointer-events: none;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 12px 14px;
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--MI_THEME-panel) 88%, transparent);
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--MI_THEME-divider);
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
+}
+
+.previewEmoji {
+	width: 96px;
+	height: 96px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 96px;
+	line-height: 1;
+}
+
+.previewEmojiImage {
+	width: 96px !important;
+	height: 96px !important;
+	object-fit: contain;
+}
+
+.previewName {
+	max-width: 180px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 11px;
+	opacity: 0.62;
 }
 </style>
