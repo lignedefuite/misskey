@@ -157,6 +157,7 @@ export class MiUser {
 		flipH?: boolean;
 		offsetX?: number;
 		offsetY?: number;
+		scale?: number;
 	}[];
 
 	@Index()

@@ -107,8 +107,9 @@ function getDecorationAngle(decoration: Decoration | DecorationEditorDecoration)
 }
 
 function getDecorationScale(decoration: Decoration | DecorationEditorDecoration) {
-	const scaleX = decoration.flipH ? -1 : 1;
-	return scaleX === 1 ? undefined : `${scaleX} 1`;
+	const scale = decoration.scale ?? 1;
+	const scaleX = scale * (decoration.flipH ? -1 : 1);
+	return scaleX === 1 && scale === 1 ? undefined : `${scaleX} ${scale}`;
 }
 
 function getDecorationOffset(decoration: Decoration | DecorationEditorDecoration) {
