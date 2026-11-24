@@ -229,6 +229,39 @@ function toggleExpanded(): void {
 	prefer.commit('emojiPickerExpanded', !expanded.value);
 }
 
+const previewName = computed(() => {
+	if (preview.value == null) return '';
+	return preview.value.key.startsWith(':') ? preview.value.key.replaceAll(':', '') : preview.value.key;
+});
+
+const previewStyle = computed(() => {
+	const p = preview.value;
+	if (p == null) return {};
+	const size = 120;
+	const gap = 16;
+	let x = p.x + gap;
+	let y = p.y + gap;
+	if (x + size > window.innerWidth - 8) x = p.x - size - gap;
+	if (y + size > window.innerHeight - 8) y = p.y - size - gap;
+	return { left: x + 'px', top: y + 'px' };
+});
+
+function onEmojiPointerOver(ev: PointerEvent): void {
+	const target = ev.target as HTMLElement | null;
+	const item = target?.closest<HTMLElement>('.item');
+	const key = item?.dataset.emoji;
+	if (key) showPreview(key, ev);
+}
+
+function onEmojiPointerMove(ev: PointerEvent): void {
+	const target = ev.target as HTMLElement | null;
+	if (target?.closest('.item')) movePreview(ev);
+}
+
+onBeforeUnmount(() => {
+	hidePreview();
+});
+
 const recentlyUsedEmojis = store.r.recentlyUsedEmojis;
 const { favorites, isFavorite, toggleFavorite } = useEmojiFavorites();
 const { preview, showPreview, movePreview, hidePreview } = useEmojiPreview();
