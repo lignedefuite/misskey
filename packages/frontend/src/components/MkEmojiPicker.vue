@@ -82,11 +82,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</section>
 
 			<XSection
-				v-if="showRecent && recentlyUsedEmojis.length > 0"
+				v-if="showRecent && recentlyUsedEmojis != null && recentlyUsedEmojis.length > 0"
 				:initialShown="true"
 				stateKey="recent"
 				:emojis="recentlyUsedEmojis"
-				:disabledEmojis="computed(() => recentlyUsedEmojis.value.filter(e => !canReact(getDef(e))))"
+				:disabledEmojis="computed(() => (recentlyUsedEmojis.value ?? []).filter(e => !canReact(getDef(e))))"
 				:hasChildSection="false"
 				@chosen="chosen"
 			>
@@ -94,11 +94,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</XSection>
 
 			<XSection
-				v-if="showFavorites && favorites.length > 0"
+				v-if="showFavorites && favorites != null && favorites.length > 0"
 				:initialShown="true"
 				stateKey="favorites"
 				:emojis="favorites"
-				:disabledEmojis="computed(() => favorites.value.filter(e => !canReact(getDef(e))))"
+				:disabledEmojis="computed(() => (favorites.value ?? []).filter(e => !canReact(getDef(e))))"
 				:hasChildSection="false"
 				@chosen="chosen"
 			>

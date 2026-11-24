@@ -95,7 +95,10 @@ const emit = defineEmits<{
 	(ev: 'chosen', v: string, event: PointerEvent): void;
 }>();
 
-const emojis = computed(() => Array.isArray(props.emojis) ? props.emojis : props.emojis.value);
+const emojis = computed(() => {
+	const value = Array.isArray(props.emojis) ? props.emojis : props.emojis?.value;
+	return Array.isArray(value) ? value : [];
+});
 
 const visibleCustomEmojis = computed(() => {
 	void prefer.r.emojiCategoryOverrides.value;
