@@ -31,6 +31,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<div :class="$style.syncLabel"><i class="ti ti-cloud-cog"></i> {{ i18n.ts._emojiCategorySettings.syncExpanded }}</div>
 					<MkSwitch :modelValue="syncExpanded" @update:modelValue="(v: boolean) => setSync('emojiPickerExpandedCategories', v)"/>
 				</div>
+				<div :class="$style.syncRow">
+					<div :class="$style.syncLabel"><i class="ti ti-cloud-cog"></i> {{ i18n.ts.favorites }}</div>
+					<MkSwitch :modelValue="syncFavorites" @update:modelValue="(v: boolean) => setSync('emojiFavorites', v)"/>
+				</div>
 				<div :class="$style.syncHint">{{ i18n.ts._emojiCategorySettings.syncHint }}</div>
 			</div>
 
@@ -138,17 +142,20 @@ const hasOverrides = computed(() => Object.keys(overrides.value ?? {}).length > 
 
 const syncOverrides = ref(prefer.isSyncEnabled('emojiCategoryOverrides'));
 const syncExpanded = ref(prefer.isSyncEnabled('emojiPickerExpandedCategories'));
+const syncFavorites = ref(prefer.isSyncEnabled('emojiFavorites'));
 
-async function setSync(key: 'emojiCategoryOverrides' | 'emojiPickerExpandedCategories', enabled: boolean): Promise<void> {
+async function setSync(key: 'emojiCategoryOverrides' | 'emojiPickerExpandedCategories' | 'emojiFavorites', enabled: boolean): Promise<void> {
 	if (enabled) {
-		const res = await prefer.enableSync(key as any);
+		await prefer.enableSync(key as any);
 		const state = prefer.isSyncEnabled(key as any);
 		if (key === 'emojiCategoryOverrides') syncOverrides.value = state;
-		else syncExpanded.value = state;
+		else if (key === 'emojiPickerExpandedCategories') syncExpanded.value = state;
+		else syncFavorites.value = state;
 	} else {
 		prefer.disableSync(key as any);
 		if (key === 'emojiCategoryOverrides') syncOverrides.value = false;
-		else syncExpanded.value = false;
+		else if (key === 'emojiPickerExpandedCategories') syncExpanded.value = false;
+		else syncFavorites.value = false;
 	}
 }
 
