@@ -6,8 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <template>
 <MkModalWindow
 	ref="dialog"
-	:width="400"
-	:height="450"
+	:width="460"
+	:height="640"
 	@close="cancel"
 	@closed="emit('closed')"
 >
