@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div class="omfetrab" :class="['s' + size, 'w' + width, 'h' + height, { asDrawer, asWindow }]" :style="{ maxHeight: maxHeight ? maxHeight + 'px' : undefined }">
+<div class="omfetrab" :class="['s' + size, 'w' + width, 'h' + height, { asDrawer, asWindow, expanded }]" :style="{ maxHeight: maxHeight ? maxHeight + 'px' : undefined }">
 	<input
 		ref="searchEl"
 		:value="q"
@@ -19,6 +19,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		@keydown="onKeydown"
 	>
 	<button v-tooltip="i18n.ts._emojiCategorySettings.title" class="_button settingsButton" @click="openCategorySettings"><i class="ti ti-settings ti-fw"></i></button>
+	<button v-tooltip="i18n.ts.windowMaximize" class="_button expandButton" :aria-pressed="expanded" @click="toggleExpanded"><i :class="expanded ? 'ti ti-minimize' : 'ti ti-maximize'"></i></button>
 	<!-- FirefoxのTabフォーカスが想定外の挙動となるためtabindex="-1"を追加 https://github.com/misskey-dev/misskey/issues/10744 -->
 	<div ref="emojisEl" class="emojis" tabindex="-1">
 		<section class="result">
@@ -207,7 +208,14 @@ const {
 	emojiPickerScale,
 	emojiPickerWidth,
 	emojiPickerHeight,
+	emojiPickerExpanded,
 } = prefer.r;
+
+const expanded = emojiPickerExpanded;
+
+function toggleExpanded(): void {
+	prefer.commit('emojiPickerExpanded', !expanded.value);
+}
 
 const recentlyUsedEmojis = store.r.recentlyUsedEmojis;
 const { favorites, isFavorite, toggleFavorite } = useEmojiFavorites();
@@ -671,6 +679,47 @@ defineExpose({
 
 	width: calc((var(--eachSize) * var(--columns)) + (#{$pad} * 2));
 	height: calc((var(--eachSize) * var(--rows)) + (#{$pad} * 2));
+
+	position: relative;
+
+	&.expanded {
+		width: min(1200px, calc(100vw - 32px)) !important;
+		height: min(82vh, 900px) !important;
+		max-height: none !important;
+		--columns: 22;
+		--eachSize: 48px;
+
+		@media (max-width: 1100px) {
+			--columns: 18;
+			--eachSize: 46px;
+		}
+
+		@media (max-width: 800px) {
+			width: calc(100vw - 16px) !important;
+			--columns: 10;
+			--eachSize: 42px;
+		}
+	}
+
+	> .expandButton {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		z-index: 4;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 6px;
+		color: var(--MI_THEME-fg);
+		opacity: 0.55;
+		background: var(--MI_THEME-panel);
+
+		&:hover {
+			opacity: 1;
+		}
+	}
 
 	&.asDrawer {
 		width: 100% !important;
