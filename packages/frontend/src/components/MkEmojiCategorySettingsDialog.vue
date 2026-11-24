@@ -32,7 +32,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkSwitch :modelValue="syncExpanded" @update:modelValue="(v: boolean) => setSync('emojiPickerExpandedCategories', v)"/>
 				</div>
 				<div :class="$style.syncRow">
-					<div :class="$style.syncLabel"><i class="ti ti-cloud-cog"></i> {{ i18n.ts.favorites }}</div>
+					<div :class="$style.syncLabel"><i class="ti ti-cloud-cog"></i> {{ i18n.ts.syncBetweenDevices }} · {{ i18n.ts.favorites }}</div>
 					<MkSwitch :modelValue="syncFavorites" @update:modelValue="(v: boolean) => setSync('emojiFavorites', v)"/>
 				</div>
 				<div :class="$style.syncHint">{{ i18n.ts._emojiCategorySettings.syncHint }}</div>
