@@ -96,6 +96,10 @@ export const packedUserLiteSchema = {
 						format: 'url',
 						nullable: false, optional: false,
 					},
+					baked: {
+						type: 'boolean',
+						nullable: false, optional: true,
+					},
 					offsetX: {
 						type: 'number',
 						nullable: false, optional: true,

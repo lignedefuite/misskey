@@ -158,6 +158,8 @@ export class MiUser {
 		offsetX?: number;
 		offsetY?: number;
 		scale?: number;
+		url?: string;
+		baked?: boolean;
 	}[];
 
 	@Index()

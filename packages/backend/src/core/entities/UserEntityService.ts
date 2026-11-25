@@ -536,7 +536,8 @@ export class UserEntityService implements OnModuleInit {
 					offsetX: ud.offsetX || undefined,
 					offsetY: ud.offsetY || undefined,
 					scale: ud.scale || undefined,
-					url: decorations.find(d => d.id === ud.id)!.url,
+					url: ud.url ?? decorations.find(d => d.id === ud.id)!.url,
+					baked: ud.baked || undefined,
 				}))) : [])
 				: this.getRemoteAvatarDecorations(user as MiRemoteUser),
 			isBot: user.isBot,

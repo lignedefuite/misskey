@@ -8583,6 +8583,14 @@ export interface Locale extends ILocale {
          * 入力されたメールアドレス({email})宛に確認のメールが送信されました。メールに記載されたリンクにアクセスすると、アカウントの作成が完了します。メールに記載されているリンクの有効期限は30分です。
          */
         "emailSent": ParameterizedString<"email">;
+        /**
+         * 登録理由
+         */
+        "signupReason": string;
+        /**
+         * 一言で構いません。この内容は管理者が確認します。
+         */
+        "signupReasonInfo": string;
     };
     "_accountDelete": {
         /**

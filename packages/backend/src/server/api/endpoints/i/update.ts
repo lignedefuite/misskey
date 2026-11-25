@@ -5,6 +5,13 @@
 
 import RE2 from 're2';
 import * as mfm from 'mfm-js';
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import sharp from 'sharp';
 import { Inject, Injectable } from '@nestjs/common';
 import ms from 'ms';
 import * as htmlParser from 'node-html-parser';
@@ -32,6 +39,7 @@ import { DriveFileEntityService } from '@/core/entities/DriveFileEntityService.j
 import { HttpRequestService } from '@/core/HttpRequestService.js';
 import type { Config } from '@/config.js';
 import { AvatarDecorationService } from '@/core/AvatarDecorationService.js';
+import { DriveService } from '@/core/DriveService.js';
 import { notificationRecieveConfig } from '@/models/json-schema/user.js';
 import { ApiLoggerService } from '../../ApiLoggerService.js';
 import { ApiError } from '../../error.js';
@@ -249,6 +257,69 @@ export const paramDef = {
 	},
 } as const;
 
+const execFileAsync = promisify(execFile);
+
+async function createAvatarDecorationVariant(
+	driveService: DriveService,
+	httpRequestService: HttpRequestService,
+	user: MiLocalUser,
+	sourceUrl: string,
+	scale: number,
+): Promise<string | null> {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'iwashi-avatar-decoration-'));
+	const input = path.join(tmpDir, 'source');
+	const output = path.join(tmpDir, 'variant.webp');
+	try {
+		const response = await httpRequestService.send(sourceUrl, { method: 'GET', timeout: 15000 });
+		const buffer = Buffer.from(await response.arrayBuffer());
+		await fs.writeFile(input, buffer);
+
+		const metadata = await sharp(buffer, { animated: true }).metadata();
+		const width = metadata.width;
+		const height = metadata.pageHeight ?? metadata.height;
+		if (width == null || height == null) return null;
+
+		let filter: string;
+		if (scale < 1) {
+			const canvasWidth = Math.max(1, Math.round(width / scale));
+			const canvasHeight = Math.max(1, Math.round(height / scale));
+			const padX = Math.max(0, Math.floor((canvasWidth - width) / 2));
+			const padY = Math.max(0, Math.floor((canvasHeight - height) / 2));
+			filter = `format=rgba,pad=${canvasWidth}:${canvasHeight}:${padX}:${padY}:color=0x00000000`;
+		} else {
+			const scaledWidth = Math.round(width * scale);
+			const scaledHeight = Math.round(height * scale);
+			const cropX = Math.max(0, Math.floor((scaledWidth - width) / 2));
+			const cropY = Math.max(0, Math.floor((scaledHeight - height) / 2));
+			filter = `scale=${scaledWidth}:${scaledHeight}:flags=lanczos,crop=${width}:${height}:${cropX}:${cropY},format=rgba`;
+		}
+
+		await execFileAsync('ffmpeg', [
+			'-y', '-v', 'error',
+			'-i', input,
+			'-vf', filter,
+			'-c:v', 'libwebp_anim',
+			'-lossless', '0',
+			'-q:v', '85',
+			'-loop', '0',
+			output,
+		], { timeout: 30000, maxBuffer: 1024 * 1024 * 8 });
+
+		const file = await driveService.addFile({
+			user,
+			path: output,
+			name: `avatar-decoration-${randomUUID()}.webp`,
+			force: true,
+		});
+		return file.url;
+	} catch (err) {
+		console.warn('avatar decoration variant failed', err);
+		return null;
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+	}
+}
+
 @Injectable()
 export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-disable-line import/no-default-export
 	constructor(
@@ -282,6 +353,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private cacheService: CacheService,
 		private httpRequestService: HttpRequestService,
 		private avatarDecorationService: AvatarDecorationService,
+		private driveService: DriveService,
 		private utilityService: UtilityService,
 	) {
 		super(meta, paramDef, async (ps, _user, token) => {
@@ -436,14 +508,41 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 				if (ps.avatarDecorations.length > policies.avatarDecorationLimit) throw new ApiError(meta.errors.restrictedByRole);
 
-				updates.avatarDecorations = ps.avatarDecorations.filter(d => decorationIds.includes(d.id)).map(d => ({
-					id: d.id,
-					angle: d.angle ?? 0,
-					flipH: d.flipH ?? false,
-					offsetX: d.offsetX ?? 0,
-					offsetY: d.offsetY ?? 0,
-					scale: d.scale ?? 1,
-				}));
+				const nextAvatarDecorations: MiUser['avatarDecorations'] = [];
+				for (const d of ps.avatarDecorations.filter(d => decorationIds.includes(d.id))) {
+					const previous = user.avatarDecorations.find(ud => ud.id === d.id);
+					const scale = d.scale ?? 1;
+					let url: string | undefined;
+					let baked = false;
+
+					if (scale !== 1) {
+						if (previous?.baked && previous.scale === scale && previous.url != null) {
+							url = previous.url;
+							baked = true;
+						} else {
+							const decoration = decorations.find(x => x.id === d.id);
+							if (decoration != null) {
+								const variantUrl = await createAvatarDecorationVariant(this.driveService, this.httpRequestService, user, decoration.url, scale);
+								if (variantUrl != null) {
+									url = variantUrl;
+									baked = true;
+								}
+							}
+						}
+					}
+
+					nextAvatarDecorations.push({
+						id: d.id,
+						angle: d.angle ?? 0,
+						flipH: d.flipH ?? false,
+						offsetX: d.offsetX ?? 0,
+						offsetY: d.offsetY ?? 0,
+						scale,
+						url,
+						baked: baked || undefined,
+					});
+				}
+				updates.avatarDecorations = nextAvatarDecorations;
 			}
 
 			if (ps.pinnedPageId) {

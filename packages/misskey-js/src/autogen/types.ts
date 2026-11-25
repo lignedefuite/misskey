@@ -4047,6 +4047,7 @@ export type components = {
                 flipH?: boolean;
                 /** Format: url */
                 url: string;
+                baked?: boolean;
                 offsetX?: number;
                 offsetY?: number;
                 scale?: number;
