@@ -66,6 +66,7 @@ export class SignupApiService {
 				host?: string;
 				invitationCode?: string;
 				emailAddress?: string;
+				signupReason?: string;
 				'hcaptcha-response'?: string;
 				'g-recaptcha-response'?: string;
 				'turnstile-response'?: string;
@@ -116,6 +117,12 @@ export class SignupApiService {
 		const host: string | null = process.env.NODE_ENV === 'test' ? (body['host'] ?? null) : null;
 		const invitationCode = body['invitationCode'];
 		const emailAddress = body['emailAddress'];
+		const signupReason = typeof body['signupReason'] === 'string' ? body['signupReason'].trim() : '';
+
+		if (signupReason.length === 0 || signupReason.length > 200) {
+			reply.code(400);
+			return;
+		}
 
 		if (this.meta.emailRequiredForSignup) {
 			if (emailAddress == null || typeof emailAddress !== 'string') {
@@ -215,6 +222,8 @@ export class SignupApiService {
 					`To complete signup, please click this link:<br><a href="${link}">${link}</a>`,
 					`To complete signup, please click this link: ${link}`);
 
+				this.notifyAdminOfSignup(username, emailAddress, signupReason);
+
 				if (ticket) {
 					await this.registrationTicketsRepository.update(ticket.id, {
 						pendingUserId: pendingUser.id,
@@ -246,6 +255,8 @@ export class SignupApiService {
 					});
 				}
 
+				this.notifyAdminOfSignup(username, emailAddress, signupReason);
+
 				const res = await this.userEntityService.pack(account, account, {
 					schema: 'MeDetailed',
 					includeSecrets: true,
@@ -262,6 +273,15 @@ export class SignupApiService {
 				throw new FastifyReplyError(400, typeof err === 'string' ? err : (err as Error).toString());
 			}
 		}
+	}
+
+	@bindThis
+	private notifyAdminOfSignup(username: string, emailAddress: string | null | undefined, signupReason: string): void {
+		const adminEmail = this.meta.maintainerEmail;
+		if (adminEmail == null || adminEmail === '') return;
+
+		const text = `用户名: @${username}\n邮箱: ${emailAddress ?? '(未提供)'}\n注册理由: ${signupReason}`;
+		void this.emailService.sendEmail(adminEmail, `新注册申请：@${username}`, text, text).catch(() => {});
 	}
 
 	/**

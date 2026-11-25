@@ -45,6 +45,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<span v-else-if="emailState === 'error'" style="color: var(--MI_THEME-error)"><i class="ti ti-alert-triangle ti-fw"></i> {{ i18n.ts.error }}</span>
 				</template>
 			</MkInput>
+			<MkInput v-model="signupReason" type="text" :spellcheck="false" required maxlength="200" data-testid="signup-reason">
+				<template #label>{{ i18n.ts._signup.signupReason }}</template>
+				<template #prefix><i class="ti ti-message"></i></template>
+				<template #caption>{{ i18n.ts._signup.signupReasonInfo }}</template>
+			</MkInput>
 			<MkInput v-model="password" type="password" autocomplete="new-password" required data-testid="signup-password" @update:modelValue="onChangePassword">
 				<template #label>{{ i18n.ts.password }}</template>
 				<template #prefix><i class="ti ti-lock"></i></template>
@@ -117,6 +122,7 @@ const password = ref<string>('');
 const retypedPassword = ref<string>('');
 const invitationCode = ref<string>('');
 const email = ref('');
+const signupReason = ref('');
 const usernameState = ref<null | 'wait' | 'ok' | 'unavailable' | 'error' | 'invalid-format' | 'min-range' | 'max-range'>(null);
 const emailState = ref<null | 'wait' | 'ok' | 'unavailable:used' | 'unavailable:format' | 'unavailable:disposable' | 'unavailable:banned' | 'unavailable:mx' | 'unavailable:smtp' | 'unavailable' | 'error'>(null);
 const passwordStrength = ref<'' | 'low' | 'medium' | 'high'>('');
@@ -140,7 +146,8 @@ const shouldDisableSubmitting = computed((): boolean => {
 		instance.emailRequiredForSignup && emailState.value !== 'ok' ||
 		instance.disableRegistration && invitationCode.value === '' ||
 		usernameState.value !== 'ok' ||
-		passwordRetypeState.value !== 'match';
+		passwordRetypeState.value !== 'match' ||
+		signupReason.value.trim() === '';
 });
 
 function getPasswordStrength(source: string): number {
@@ -260,6 +267,7 @@ async function onSubmit(): Promise<void> {
 		username: username.value,
 		password: password.value,
 		emailAddress: email.value,
+		signupReason: signupReason.value.trim(),
 		invitationCode: invitationCode.value,
 		'hcaptcha-response': hCaptchaResponse.value,
 		'm-captcha-response': mCaptchaResponse.value,
