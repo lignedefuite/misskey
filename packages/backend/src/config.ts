@@ -113,6 +113,7 @@ type Source = {
 	inboxJobMaxAttempts?: number;
 
 	mediaProxy?: string;
+	avatarDecorationAllowedHosts?: string[];
 	videoThumbnailGenerator?: string;
 
 	perChannelMaxNoteCacheCount?: number;
@@ -213,6 +214,7 @@ export type Config = {
 	frontendEmbedManifestExists: boolean;
 	rootDir: string;
 	mediaProxy: string;
+	avatarDecorationAllowedHosts: string[];
 	externalMediaProxyEnabled: boolean;
 	videoThumbnailGenerator: string | null;
 	redis: RedisOptionsResolved;
@@ -345,6 +347,7 @@ export function loadConfig(): Config {
 		deliverJobMaxAttempts: config.deliverJobMaxAttempts,
 		inboxJobMaxAttempts: config.inboxJobMaxAttempts,
 		mediaProxy: externalMediaProxy ?? internalMediaProxy,
+		avatarDecorationAllowedHosts: config.avatarDecorationAllowedHosts ?? [],
 		externalMediaProxyEnabled: externalMediaProxy !== null && externalMediaProxy !== internalMediaProxy,
 		videoThumbnailGenerator: config.videoThumbnailGenerator ?
 			config.videoThumbnailGenerator.endsWith('/') ? config.videoThumbnailGenerator.substring(0, config.videoThumbnailGenerator.length - 1) : config.videoThumbnailGenerator

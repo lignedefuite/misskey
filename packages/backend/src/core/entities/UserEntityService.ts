@@ -52,6 +52,8 @@ import type { OnModuleInit } from '@nestjs/common';
 import type { NoteEntityService } from './NoteEntityService.js';
 import type { PageEntityService } from './PageEntityService.js';
 import { toArray } from '@/misc/prelude/array.js';
+import { MemoryKVCache } from '@/misc/cache.js';
+import type { HttpRequestService } from '@/core/HttpRequestService.js';
 
 const Ajv = _Ajv.default;
 const ajv = new Ajv();
@@ -69,6 +71,16 @@ function isRemoteUser<T extends { host: MiUser['host'] }>(user: T): user is (T &
 function isRemoteUser(user: MiUser | { host: MiUser['host'] }): boolean {
 	return !isLocalUser(user);
 }
+
+type RemoteAvatarDecoration = {
+	id: string;
+	angle?: number;
+	flipH?: boolean;
+	offsetX?: number;
+	offsetY?: number;
+	scale?: number;
+	url: string;
+};
 
 export type UserRelation = {
 	id: MiUser['id']
@@ -95,6 +107,8 @@ export class UserEntityService implements OnModuleInit {
 	private idService: IdService;
 	private avatarDecorationService: AvatarDecorationService;
 	private chatService: ChatService;
+	private httpRequestService: HttpRequestService;
+	private remoteAvatarDecorationsCache: MemoryKVCache<RemoteAvatarDecoration[]>;
 
 	constructor(
 		private moduleRef: ModuleRef,
@@ -151,6 +165,8 @@ export class UserEntityService implements OnModuleInit {
 		this.idService = this.moduleRef.get('IdService');
 		this.avatarDecorationService = this.moduleRef.get('AvatarDecorationService');
 		this.chatService = this.moduleRef.get('ChatService');
+		this.httpRequestService = this.moduleRef.get('HttpRequestService');
+		this.remoteAvatarDecorationsCache = new MemoryKVCache(1000 * 60 * 5); // 5m
 	}
 
 	//#region Validators
@@ -331,6 +347,28 @@ export class UserEntityService implements OnModuleInit {
 	}
 
 	@bindThis
+	private getRemoteAvatarDecorations(user: MiRemoteUser): Promise<RemoteAvatarDecoration[]> {
+		const allowedHosts = this.config.avatarDecorationAllowedHosts ?? [];
+		if (!allowedHosts.includes(user.host)) return Promise.resolve([]);
+
+		return this.remoteAvatarDecorationsCache.fetch(user.id, async () => {
+			try {
+				const res = await this.httpRequestService.send(`https://${user.host}/api/users/show`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ host: null, username: user.username }),
+					timeout: 5000,
+				});
+				const data = await res.json() as { avatarDecorations?: RemoteAvatarDecoration[]; };
+				if (!Array.isArray(data.avatarDecorations)) return [];
+				return data.avatarDecorations.filter(ad => typeof ad.url === 'string' && ad.url.length > 0);
+			} catch {
+				return [];
+			}
+		});
+	}
+
+	@bindThis
 	public async getNotificationsInfo(userId: MiUser['id']): Promise<{
 		hasUnread: boolean;
 		unreadCount: number;
@@ -490,15 +528,17 @@ export class UserEntityService implements OnModuleInit {
 			host: user.host,
 			avatarUrl: (user.avatarId == null ? null : user.avatarUrl) ?? this.getIdenticonUrl(user),
 			avatarBlurhash: (user.avatarId == null ? null : user.avatarBlurhash),
-			avatarDecorations: user.avatarDecorations.length > 0 ? this.avatarDecorationService.getAll().then(decorations => user.avatarDecorations.filter(ud => decorations.some(d => d.id === ud.id)).map(ud => ({
-				id: ud.id,
-				angle: ud.angle || undefined,
-				flipH: ud.flipH || undefined,
-				offsetX: ud.offsetX || undefined,
-				offsetY: ud.offsetY || undefined,
-				scale: ud.scale || undefined,
-				url: decorations.find(d => d.id === ud.id)!.url,
-			}))) : [],
+			avatarDecorations: isLocalUser(user)
+				? (user.avatarDecorations.length > 0 ? this.avatarDecorationService.getAll().then(decorations => user.avatarDecorations.filter(ud => decorations.some(d => d.id === ud.id)).map(ud => ({
+					id: ud.id,
+					angle: ud.angle || undefined,
+					flipH: ud.flipH || undefined,
+					offsetX: ud.offsetX || undefined,
+					offsetY: ud.offsetY || undefined,
+					scale: ud.scale || undefined,
+					url: decorations.find(d => d.id === ud.id)!.url,
+				}))) : [])
+				: this.getRemoteAvatarDecorations(user as MiRemoteUser),
 			isBot: user.isBot,
 			isCat: user.isCat,
 			requireSigninToViewContents: user.requireSigninToViewContents === false ? undefined : true,
