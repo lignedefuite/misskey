@@ -45,6 +45,21 @@ export const packedNoteSchema = {
 			ref: 'UserLite',
 			optional: false, nullable: false,
 		},
+		personaId: {
+			type: 'string',
+			optional: true, nullable: true,
+			format: 'id',
+		},
+		persona: {
+			type: 'object',
+			optional: true, nullable: true,
+			properties: {
+				id: { type: 'string', optional: false, nullable: false, format: 'id' },
+				name: { type: 'string', optional: false, nullable: false },
+				avatarUrl: { type: 'string', optional: false, nullable: true },
+				description: { type: 'string', optional: false, nullable: true },
+			},
+		},
 		replyId: {
 			type: 'string',
 			optional: true, nullable: true,

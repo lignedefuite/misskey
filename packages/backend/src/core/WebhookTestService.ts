@@ -80,6 +80,7 @@ function generateDummyNote(override?: Partial<MiNote>): MiNote {
 		name: null,
 		cw: null,
 		userId: 'dummy-user-1',
+		personaId: null,
 		user: null,
 		localOnly: true,
 		reactionAcceptance: 'likeOnly',

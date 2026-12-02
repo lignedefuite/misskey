@@ -11,7 +11,7 @@ import type { Packed } from '@/misc/json-schema.js';
 import { awaitAll } from '@/misc/prelude/await-all.js';
 import type { MiUser } from '@/models/User.js';
 import type { MiNote } from '@/models/Note.js';
-import type { UsersRepository, NotesRepository, FollowingsRepository, PollsRepository, PollVotesRepository, NoteReactionsRepository, ChannelsRepository, MiMeta } from '@/models/_.js';
+import type { UsersRepository, NotesRepository, FollowingsRepository, PollsRepository, PollVotesRepository, NoteReactionsRepository, ChannelsRepository, PrivatePersonasRepository, MiMeta } from '@/models/_.js';
 import { bindThis } from '@/decorators.js';
 import { DebounceLoader } from '@/misc/loader.js';
 import { IdService } from '@/core/IdService.js';
@@ -82,6 +82,9 @@ export class NoteEntityService implements OnModuleInit {
 
 		@Inject(DI.notesRepository)
 		private notesRepository: NotesRepository,
+
+		@Inject(DI.privatePersonasRepository)
+		private privatePersonasRepository: PrivatePersonasRepository,
 
 		@Inject(DI.followingsRepository)
 		private followingsRepository: FollowingsRepository,
@@ -426,12 +429,31 @@ export class NoteEntityService implements OnModuleInit {
 		const packedFiles = options?._hint_?.packedFiles;
 		const packedUsers = options?._hint_?.packedUsers;
 
+		const baseUser = packedUsers?.get(note.userId) ?? await this.userEntityService.pack(note.user ?? note.userId, me);
+		const persona = note.personaId != null && meId === note.userId
+			? await this.privatePersonasRepository.findOneBy({ id: note.personaId })
+			: null;
+		const displayUser = persona != null
+			? {
+				...baseUser,
+				name: persona.name,
+				avatarUrl: persona.avatarUrl ?? baseUser.avatarUrl,
+			}
+			: baseUser;
+
 		const packed: Packed<'Note'> = await awaitAll({
 			id: note.id,
 			createdAt: this.idService.parse(note.id).date.toISOString(),
 			updatedAt: note.updatedAt ? note.updatedAt.toISOString() : null,
 			userId: note.userId,
-			user: packedUsers?.get(note.userId) ?? this.userEntityService.pack(note.user ?? note.userId, me),
+			personaId: note.personaId ?? undefined,
+			persona: persona != null ? {
+				id: persona.id,
+				name: persona.name,
+				avatarUrl: persona.avatarUrl,
+				description: persona.description,
+			} : undefined,
+			user: displayUser,
 			text: text,
 			cw: note.cw,
 			visibility: note.visibility,

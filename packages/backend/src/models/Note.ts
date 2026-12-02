@@ -88,6 +88,13 @@ export class MiNote {
 	})
 	public userId: MiUser['id'];
 
+	@Column({
+		...id(),
+		nullable: true,
+		comment: 'The ID of private persona.',
+	})
+	public personaId: string | null;
+
 	@ManyToOne(() => MiUser, {
 		onDelete: 'CASCADE',
 	})

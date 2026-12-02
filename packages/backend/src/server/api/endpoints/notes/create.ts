@@ -6,6 +6,8 @@
 import ms from 'ms';
 import { In } from 'typeorm';
 import { Inject, Injectable } from '@nestjs/common';
+import type { PrivatePersonasRepository } from '@/models/_.js';
+import { DI } from '@/di-symbols.js';
 import { MAX_NOTE_TEXT_LENGTH } from '@/const.js';
 import { Endpoint } from '@/server/api/endpoint-base.js';
 import { NoteEntityService } from '@/core/entities/NoteEntityService.js';
@@ -123,12 +125,25 @@ export const meta = {
 			code: 'CONTAINS_TOO_MANY_MENTIONS',
 			id: '4de0363a-3046-481b-9b0f-feff3e211025',
 		},
+
+		noSuchPersona: {
+			message: 'No such private persona.',
+			code: 'NO_SUCH_PRIVATE_PERSONA',
+			id: 'c170163e-bf41-4d78-a081-436f59140f33',
+		},
+
+		invalidPersonaParams: {
+			message: 'Private persona notes cannot use this feature.',
+			code: 'INVALID_PRIVATE_PERSONA_PARAMS',
+			id: 'a61e59d9-dec1-42df-8bf2-2a57859bf038',
+		},
 	},
 } as const;
 
 export const paramDef = {
 	type: 'object',
 	properties: {
+		personaId: { type: 'string', format: 'misskey:id', nullable: true },
 		visibility: { type: 'string', enum: ['public', 'home', 'followers', 'specified'], default: 'public' },
 		visibleUserIds: { type: 'array', uniqueItems: true, items: {
 			type: 'string', format: 'misskey:id',
@@ -218,10 +233,30 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 	constructor(
 		private noteEntityService: NoteEntityService,
 		private noteCreateService: NoteCreateService,
+		@Inject(DI.privatePersonasRepository)
+		private privatePersonasRepository: PrivatePersonasRepository,
 	) {
 		super(meta, paramDef, async (ps, me) => {
 			try {
+				const persona = ps.personaId != null
+					? await this.privatePersonasRepository.findOneBy({ id: ps.personaId, userId: me.id })
+					: null;
+
+				if (ps.personaId != null && persona == null) {
+					throw new ApiError(meta.errors.noSuchPersona);
+				}
+
+				if (persona != null) {
+					if ((ps.fileIds?.length ?? 0) > 0 || (ps.mediaIds?.length ?? 0) > 0 || ps.poll != null || ps.renoteId != null || ps.replyId != null || ps.channelId != null) {
+						throw new ApiError(meta.errors.invalidPersonaParams);
+					}
+				}
+
+				const visibility = persona != null ? 'specified' : ps.visibility;
+				const visibleUserIds = persona != null ? [me.id] : (ps.visibleUserIds ?? []);
+
 				const note = await this.noteCreateService.fetchAndCreate(me, {
+					personaId: persona?.id ?? null,
 					createdAt: new Date(),
 					fileIds: ps.fileIds ?? ps.mediaIds ?? [],
 					poll: ps.poll ? {
@@ -233,13 +268,13 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					replyId: ps.replyId ?? null,
 					renoteId: ps.renoteId ?? null,
 					cw: ps.cw ?? null,
-					localOnly: ps.localOnly,
+					localOnly: persona != null ? true : ps.localOnly,
 					reactionAcceptance: ps.reactionAcceptance,
-					visibility: ps.visibility,
-					visibleUserIds: ps.visibleUserIds ?? [],
-					channelId: ps.channelId ?? null,
-					apMentions: ps.noExtractMentions ? [] : undefined,
-					apHashtags: ps.noExtractHashtags ? [] : undefined,
+					visibility,
+					visibleUserIds,
+					channelId: persona != null ? null : ps.channelId ?? null,
+					apMentions: persona != null || ps.noExtractMentions ? [] : undefined,
+					apHashtags: persona != null || ps.noExtractHashtags ? [] : undefined,
 					apEmojis: ps.noExtractEmojis ? [] : undefined,
 				});
 

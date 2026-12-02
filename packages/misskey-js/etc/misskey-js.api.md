@@ -2113,6 +2113,12 @@ declare namespace entities {
         PagesUpdateRequest,
         PingResponse,
         PinnedUsersResponse,
+        PrivatePersonasCreateRequest,
+        PrivatePersonasCreateResponse,
+        PrivatePersonasDeleteRequest,
+        PrivatePersonasListResponse,
+        PrivatePersonasUpdateRequest,
+        PrivatePersonasUpdateResponse,
         PromoReadRequest,
         RenoteMuteCreateRequest,
         RenoteMuteDeleteRequest,
@@ -3229,6 +3235,24 @@ type PingResponse = operations['ping']['responses']['200']['content']['applicati
 
 // @public (undocumented)
 type PinnedUsersResponse = operations['pinned-users']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type PrivatePersonasCreateRequest = operations['private-personas___create']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type PrivatePersonasCreateResponse = operations['private-personas___create']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type PrivatePersonasDeleteRequest = operations['private-personas___delete']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type PrivatePersonasListResponse = operations['private-personas___list']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type PrivatePersonasUpdateRequest = operations['private-personas___update']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type PrivatePersonasUpdateResponse = operations['private-personas___update']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
 type PromoReadRequest = operations['promo___read']['requestBody']['content']['application/json'];

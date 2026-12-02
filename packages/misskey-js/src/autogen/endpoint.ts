@@ -569,6 +569,12 @@ import type {
 	PagesUpdateRequest,
 	PingResponse,
 	PinnedUsersResponse,
+	PrivatePersonasCreateRequest,
+	PrivatePersonasCreateResponse,
+	PrivatePersonasDeleteRequest,
+	PrivatePersonasListResponse,
+	PrivatePersonasUpdateRequest,
+	PrivatePersonasUpdateResponse,
 	PromoReadRequest,
 	RenoteMuteCreateRequest,
 	RenoteMuteDeleteRequest,
@@ -1048,6 +1054,10 @@ export type Endpoints = {
 	'pages/update': { req: PagesUpdateRequest; res: EmptyResponse };
 	'ping': { req: EmptyRequest; res: PingResponse };
 	'pinned-users': { req: EmptyRequest; res: PinnedUsersResponse };
+	'private-personas/create': { req: PrivatePersonasCreateRequest; res: PrivatePersonasCreateResponse };
+	'private-personas/delete': { req: PrivatePersonasDeleteRequest; res: EmptyResponse };
+	'private-personas/list': { req: EmptyRequest; res: PrivatePersonasListResponse };
+	'private-personas/update': { req: PrivatePersonasUpdateRequest; res: PrivatePersonasUpdateResponse };
 	'promo/read': { req: PromoReadRequest; res: EmptyResponse };
 	'renote-mute/create': { req: RenoteMuteCreateRequest; res: EmptyResponse };
 	'renote-mute/delete': { req: RenoteMuteDeleteRequest; res: EmptyResponse };

@@ -59,6 +59,8 @@ export const paramDef = {
 		withReplies: { type: 'boolean', default: false },
 		withRenotes: { type: 'boolean', default: true },
 		withChannelNotes: { type: 'boolean', default: false },
+		personaFilter: { type: 'string', enum: ['all', 'main', 'persona'], default: 'main' },
+		personaId: { type: 'string', format: 'misskey:id', nullable: true },
 		limit: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
 		sinceId: { type: 'string', format: 'misskey:id' },
 		untilId: { type: 'string', format: 'misskey:id' },
@@ -89,6 +91,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			const untilId = ps.untilId ?? (ps.untilDate ? this.idService.gen(ps.untilDate!) : null);
 			const sinceId = ps.sinceId ?? (ps.sinceDate ? this.idService.gen(ps.sinceDate!) : null);
 			const isSelf = me && (me.id === ps.userId);
+			const personaFilter = isSelf ? ps.personaFilter : 'main';
+			const personaId = isSelf ? ps.personaId ?? null : null;
 
 			if (ps.withReplies && ps.withFiles) throw new ApiError(meta.errors.bothWithRepliesAndWithFiles);
 
@@ -109,6 +113,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					withChannelNotes: ps.withChannelNotes,
 					withFiles: ps.withFiles,
 					withRenotes: ps.withRenotes,
+					personaFilter,
+					personaId,
 				}, me);
 
 				return await this.noteEntityService.packMany(timeline, me);
@@ -139,6 +145,13 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					if (note.channel?.isSensitive && !isSelf) return false;
 					if (note.visibility === 'specified' && (!me || (me.id !== note.userId && !note.visibleUserIds.some(v => v === me.id)))) return false;
 					if (note.visibility === 'followers' && !isFollowing && !isSelf) return false;
+					if (note.personaId != null) {
+						if (!isSelf) return false;
+						if (personaFilter === 'main') return false;
+						if (personaId != null && note.personaId !== personaId) return false;
+					} else if (personaFilter === 'persona') {
+						return false;
+					}
 
 					return true;
 				},
@@ -150,6 +163,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					withChannelNotes: ps.withChannelNotes,
 					withFiles: ps.withFiles,
 					withRenotes: ps.withRenotes,
+					personaFilter,
+					personaId,
 				}, me),
 			});
 
@@ -165,6 +180,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		withChannelNotes: boolean,
 		withFiles: boolean,
 		withRenotes: boolean,
+		personaFilter: 'all' | 'main' | 'persona',
+		personaId: string | null,
 	}, me: MiLocalUser | null) {
 		const mutingChannelIds = me
 			? await this.channelMutingService
@@ -172,6 +189,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				.then(x => x.map(x => x.id))
 			: [];
 		const isSelf = me && (me.id === ps.userId);
+		const effectivePersonaFilter = isSelf ? ps.personaFilter : 'main';
+		const effectivePersonaId = isSelf ? ps.personaId ?? null : null;
 
 		const query = this.queryService.makePaginationQuery(this.notesRepository.createQueryBuilder('note'), ps.sinceId, ps.untilId)
 			.andWhere('note.userId = :userId', { userId: ps.userId })
@@ -208,6 +227,15 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				qb.orWhere('note.renoteChannelId IS NULL');
 				qb.orWhere('note.renoteChannelId NOT IN (:...mutingChannelIds)', { mutingChannelIds });
 			}));
+		}
+
+		if (!isSelf || effectivePersonaFilter === 'main') {
+			query.andWhere('note.personaId IS NULL');
+		} else if (effectivePersonaFilter === 'persona') {
+			query.andWhere('note.personaId IS NOT NULL');
+			if (effectivePersonaId != null) {
+				query.andWhere('note.personaId = :personaId', { personaId: effectivePersonaId });
+			}
 		}
 
 		this.queryService.generateVisibilityQuery(query, me);

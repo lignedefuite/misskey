@@ -18,6 +18,7 @@ const base: MiNote = {
 	name: null,
 	cw: null,
 	userId: 'some-user-id',
+	personaId: null,
 	user: null,
 	localOnly: false,
 	reactionAcceptance: null,

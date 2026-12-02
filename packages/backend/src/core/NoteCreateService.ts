@@ -170,6 +170,7 @@ type MinimumUser = {
 
 type Option = {
 	createdAt?: Date | null;
+	personaId?: string | null;
 	name?: string | null;
 	text?: string | null;
 	reply?: MiNote | null;
@@ -283,6 +284,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 		isCat: MiUser['isCat'];
 	}, data: {
 		createdAt: Date;
+		personaId?: string | null;
 		replyId: MiNote['id'] | null;
 		renoteId: MiNote['id'] | null;
 		fileIds: MiDriveFile['id'][];
@@ -422,6 +424,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 
 		return this.create(user, {
 			createdAt: data.createdAt,
+			personaId: data.personaId ?? null,
 			files: files,
 			poll: data.poll,
 			text: data.text,
@@ -647,6 +650,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 	private async insertNote(user: { id: MiUser['id']; host: MiUser['host']; }, data: Option, tags: string[], emojis: string[], mentionedUsers: MinimumUser[]) {
 		const insert = new MiNote({
 			id: this.idService.gen(data.createdAt?.getTime()),
+			personaId: data.personaId ?? null,
 			fileIds: data.files ? data.files.map(file => file.id) : [],
 			replyId: data.reply ? data.reply.id : null,
 			renoteId: data.renote ? data.renote.id : null,

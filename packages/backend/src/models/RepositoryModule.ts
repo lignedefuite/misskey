@@ -40,6 +40,7 @@ import {
 	MiModerationLog,
 	MiMuting,
 	MiNote,
+	MiPrivatePersona,
 	MiNoteFavorite,
 	MiNoteReaction,
 	MiNoteThreadMuting,
@@ -97,6 +98,12 @@ const $usersRepository: Provider = {
 const $notesRepository: Provider = {
 	provide: DI.notesRepository,
 	useFactory: (db: DataSource) => db.getRepository(MiNote).extend(miRepository as MiRepository<MiNote>),
+	inject: [DI.db],
+};
+
+const $privatePersonasRepository: Provider = {
+	provide: DI.privatePersonasRepository,
+	useFactory: (db: DataSource) => db.getRepository(MiPrivatePersona).extend(miRepository as MiRepository<MiPrivatePersona>),
 	inject: [DI.db],
 };
 
@@ -549,6 +556,7 @@ const $reversiGamesRepository: Provider = {
 	providers: [
 		$usersRepository,
 		$notesRepository,
+		$privatePersonasRepository,
 		$announcementsRepository,
 		$announcementReadsRepository,
 		$appsRepository,
@@ -627,6 +635,7 @@ const $reversiGamesRepository: Provider = {
 	exports: [
 		$usersRepository,
 		$notesRepository,
+		$privatePersonasRepository,
 		$announcementsRepository,
 		$announcementReadsRepository,
 		$appsRepository,

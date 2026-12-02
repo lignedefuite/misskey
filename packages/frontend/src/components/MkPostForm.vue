@@ -17,22 +17,26 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<button v-if="!updateMode" ref="accountMenuEl" v-click-anime v-tooltip="i18n.ts.account" class="_button" @click="openAccountMenu">
 				<img :class="$style.avatar" :src="(postAccount ?? $i).avatarUrl" style="border-radius: 100%;"/>
 			</button>
+			<button v-if="!updateMode && !replyTargetNote && !renoteTargetNote && targetChannel == null" ref="personaButton" v-click-anime v-tooltip="i18n.ts.private" :class="['_button', $style.personaButton, { [$style.personaActive]: selectedPersona != null }]" @click="openPersonaMenu">
+				<i class="ti ti-mask"></i>
+				<span v-if="selectedPersona != null" :class="$style.personaName">{{ selectedPersona.name }}</span>
+			</button>
 		</div>
 		<div :class="$style.headerRight">
 			<template v-if="!(targetChannel != null && fixed) && !updateMode">
-				<button v-if="targetChannel == null" ref="visibilityButton" v-tooltip="i18n.ts.visibility" :class="['_button', $style.headerRightItem, $style.visibility]" @click="setVisibility">
+				<button v-if="targetChannel == null && selectedPersona == null" ref="visibilityButton" v-tooltip="i18n.ts.visibility" :class="['_button', $style.headerRightItem, $style.visibility]" @click="setVisibility">
 					<span v-if="visibility === 'public'"><i class="ti ti-world"></i></span>
 					<span v-if="visibility === 'home'"><i class="ti ti-home"></i></span>
 					<span v-if="visibility === 'followers'"><i class="ti ti-lock"></i></span>
 					<span v-if="visibility === 'specified'"><i class="ti ti-mail"></i></span>
 					<span :class="$style.headerRightButtonText">{{ i18n.ts._visibility[visibility] }}</span>
 				</button>
-				<button v-else class="_button" :class="[$style.headerRightItem, $style.visibility]" disabled>
+				<button v-else-if="targetChannel != null" class="_button" :class="[$style.headerRightItem, $style.visibility]" disabled>
 					<span><i class="ti ti-device-tv"></i></span>
 					<span :class="$style.headerRightButtonText">{{ targetChannel.name }}</span>
 				</button>
 			</template>
-			<button v-if="visibility !== 'specified' && !updateMode" v-tooltip="i18n.ts._visibility.disableFederation" class="_button" :class="[$style.headerRightItem, { [$style.danger]: localOnly }]" :disabled="targetChannel != null" @click="toggleLocalOnly">
+			<button v-if="visibility !== 'specified' && !updateMode && selectedPersona == null" v-tooltip="i18n.ts._visibility.disableFederation" class="_button" :class="[$style.headerRightItem, { [$style.danger]: localOnly }]" :disabled="targetChannel != null" @click="toggleLocalOnly">
 				<span v-if="!localOnly"><i class="ti ti-rocket"></i></span>
 				<span v-else><i class="ti ti-rocket-off"></i></span>
 			</button>
@@ -94,9 +98,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 	<footer ref="footerEl" :class="$style.footer">
 		<div :class="$style.footerLeft">
-			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromPc"><i class="ti ti-photo-plus"></i></button>
-			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromDrive"><i class="ti ti-cloud-download"></i></button>
-			<button v-tooltip="i18n.ts.poll" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: poll }]" @click="togglePoll"><i class="ti ti-chart-arrows"></i></button>
+			<button v-if="selectedPersona == null" v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromPc"><i class="ti ti-photo-plus"></i></button>
+			<button v-if="selectedPersona == null" v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromDrive"><i class="ti ti-cloud-download"></i></button>
+			<button v-if="selectedPersona == null" v-tooltip="i18n.ts.poll" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: poll }]" @click="togglePoll"><i class="ti ti-chart-arrows"></i></button>
 			<button v-tooltip="i18n.ts.useCw" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: useCw }]" @click="useCw = !useCw"><i class="ti ti-eye-off"></i></button>
 			<button v-tooltip="i18n.ts.hashtags" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: withHashtags }]" @click="withHashtags = !withHashtags"><i class="ti ti-hash"></i></button>
 			<button v-tooltip="i18n.ts.mention" class="_button" :class="$style.footerButton" @click="insertMention"><i class="ti ti-at"></i></button>
@@ -190,11 +194,22 @@ const hashtagsInputEl = useTemplateRef('hashtagsInputEl');
 const visibilityButton = useTemplateRef('visibilityButton');
 const otherSettingsButton = useTemplateRef('otherSettingsButton');
 const accountMenuEl = useTemplateRef('accountMenuEl');
+const personaButton = useTemplateRef('personaButton');
 const footerEl = useTemplateRef('footerEl');
 const submitButtonEl = useTemplateRef('submitButtonEl');
 
+type PrivatePersona = {
+	id: string;
+	name: string;
+	avatarUrl: string | null;
+	description: string | null;
+};
+
 const posting = ref(false);
 const posted = ref(false);
+const personas = ref<PrivatePersona[]>([]);
+const selectedPersonaId = ref<string | null>(null);
+const selectedPersona = computed(() => personas.value.find(p => p.id === selectedPersonaId.value) ?? null);
 const text = ref(props.initialText ?? '');
 const files = ref(props.initialFiles ?? []);
 const poll = ref<PollEditorModelValue | null>(null);
@@ -522,6 +537,59 @@ function updateFileSensitive(file: Misskey.entities.DriveFile, isSensitive: bool
 function updateFileName(file: Misskey.entities.DriveFile, name: Misskey.entities.DriveFile['name']) {
 	files.value[files.value.findIndex(x => x.id === file.id)].name = name;
 }
+
+async function loadPersonas() {
+	try {
+		personas.value = await misskeyApi('private-personas/list') as PrivatePersona[];
+	} catch {
+		// 里身份機能が使えない環境では通常の投稿フォームとして動作させる
+	}
+}
+
+async function createPersona() {
+	const { canceled, result } = await os.inputText({
+		title: i18n.ts.private,
+		minLength: 1,
+		maxLength: 64,
+	});
+	if (canceled || result == null) return;
+
+	try {
+		const persona = await os.apiWithDialog('private-personas/create', {
+			name: result,
+		}) as PrivatePersona;
+		personas.value.push(persona);
+		selectedPersonaId.value = persona.id;
+	} catch {
+		// os.apiWithDialog がエラーを表示する
+	}
+}
+
+function openPersonaMenu() {
+	const items: MenuItem[] = [{
+		text: i18n.ts.public,
+		icon: 'ti ti-user',
+		action: () => {
+			selectedPersonaId.value = null;
+		},
+	}, ...personas.value.map(persona => ({
+		text: persona.name,
+		icon: selectedPersonaId.value === persona.id ? 'ti ti-check' : 'ti ti-mask',
+		action: () => {
+			selectedPersonaId.value = persona.id;
+		},
+	})), { type: 'divider' as const }, {
+		text: i18n.ts.add,
+		icon: 'ti ti-plus',
+		action: () => {
+			void createPersona();
+		},
+	}];
+
+	os.popupMenu(items, personaButton.value);
+}
+
+loadPersonas();
 
 function setVisibility() {
 	if (targetChannel.value) {
@@ -984,7 +1052,7 @@ async function post(ev?: PointerEvent) {
 
 	if (props.mock) return;
 
-	if (visibility.value === 'public' && (
+	if (selectedPersona.value == null && visibility.value === 'public' && (
 		(useCw.value && cw.value != null && cw.value.trim() !== '' && isAnnoying(cw.value)) || // CWが迷惑になる場合
 		((!useCw.value || cw.value == null || cw.value.trim() === '') && text.value != null && text.value.trim() !== '' && isAnnoying(text.value)) // CWが無い かつ 本文が迷惑になる場合
 	)) {
@@ -1028,9 +1096,10 @@ async function post(ev?: PointerEvent) {
 		channelId: targetChannel.value ? targetChannel.value.id : undefined,
 		poll: poll.value,
 		cw: useCw.value ? cw.value ?? '' : null,
-		localOnly: visibility.value === 'specified' ? false : localOnly.value,
-		visibility: visibility.value,
-		visibleUserIds: visibility.value === 'specified' ? visibleUsers.value.map(u => u.id) : undefined,
+		localOnly: selectedPersona.value != null ? true : (visibility.value === 'specified' ? false : localOnly.value),
+		visibility: selectedPersona.value != null ? 'specified' : visibility.value,
+		visibleUserIds: selectedPersona.value != null ? [$i.id] : (visibility.value === 'specified' ? visibleUsers.value.map(u => u.id) : undefined),
+		personaId: selectedPersona.value?.id,
 		reactionAcceptance: reactionAcceptance.value,
 		noteId: props.updateMode ? props.initialNote?.id : undefined,
 	};
@@ -1545,6 +1614,29 @@ defineExpose({
 	height: 28px;
 	margin: auto;
 	object-fit: cover;
+}
+
+.personaButton {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 7px 9px;
+	border-radius: 999px;
+	color: var(--MI_THEME-fg);
+	background: var(--MI_THEME-buttonBg);
+	max-width: 180px;
+}
+
+.personaActive {
+	color: var(--MI_THEME-fgOnAccent);
+	background: var(--MI_THEME-accent);
+}
+
+.personaName {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.85em;
 }
 
 .headerRight {
