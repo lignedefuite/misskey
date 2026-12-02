@@ -41,5 +41,5 @@ export function verifyPrivateMediaToken(config: Config, fileId: string, token: s
 }
 
 export function createPrivateMediaUrl(config: Config, accessKey: string, fileId: string): string {
-	return `${config.url}/private-files/${accessKey}/${createPrivateMediaToken(config, fileId)}`;
+	return `${config.url}/private-files/${createPrivateMediaToken(config, fileId)}/${accessKey}`;
 }

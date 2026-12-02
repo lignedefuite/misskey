@@ -90,9 +90,16 @@ export class FileServerService {
 				return reply.send(file);
 			});
 
-			fastify.get<{ Params: { key: string; token: string; } }>('/private-files/:key/:token', async (request, reply) => {
-				return await this.driveHandler.handle(request, reply)
-					.catch(err => this.errorHandler(request, reply, err));
+			fastify.get<{ Params: { token: string; '*': string; } }>('/private-files/:token/*', async (request, reply) => {
+				const privateRequest = {
+					...request,
+					params: {
+						key: request.params['*'],
+						token: request.params.token,
+					},
+				} as unknown as FastifyRequest<{ Params: { key: string; token: string; } }>;
+				return await this.driveHandler.handle(privateRequest, reply)
+					.catch(err => this.errorHandler(privateRequest, reply, err));
 			});
 			fastify.get<{ Params: { key: string; } }>('/files/:key', async (request, reply) => {
 				return await this.driveHandler.handle(request, reply)
