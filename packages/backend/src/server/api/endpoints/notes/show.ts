@@ -66,6 +66,10 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				throw err;
 			});
 
+			if (note.personaId != null && (me == null || note.userId !== me.id)) {
+				throw new ApiError(meta.errors.noSuchNote);
+			}
+
 			if (note.user!.requireSigninToViewContents && me == null) {
 				throw new ApiError(meta.errors.contentRestrictedByUser);
 			}
