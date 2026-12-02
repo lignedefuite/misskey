@@ -115,6 +115,7 @@ export function useUploader(options: {
 	folderId?: string | null;
 	multiple?: boolean;
 	features?: UploaderFeatures;
+	getPrivatePersonaId?: () => string | null;
 } = {}) {
 	const $i = ensureSignin();
 
@@ -563,6 +564,7 @@ export function useUploader(options: {
 			folderId: options.folderId === undefined ? prefer.s.uploadFolder : options.folderId,
 			isSensitive: item.isSensitive ?? false,
 			caption: item.caption ?? null,
+			personaId: options.getPrivatePersonaId?.() ?? null,
 			onProgress: (progress) => {
 				if (item.progress == null) {
 					item.progress = { max: progress.total, value: progress.loaded };

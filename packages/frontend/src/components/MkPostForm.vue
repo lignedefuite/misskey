@@ -98,8 +98,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 	<footer ref="footerEl" :class="$style.footer">
 		<div :class="$style.footerLeft">
-			<button v-if="selectedPersona == null" v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromPc"><i class="ti ti-photo-plus"></i></button>
-			<button v-if="selectedPersona == null" v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromDrive"><i class="ti ti-cloud-download"></i></button>
+			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromPc"><i class="ti ti-photo-plus"></i></button>
+			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromDrive"><i class="ti ti-cloud-download"></i></button>
 			<button v-if="selectedPersona == null" v-tooltip="i18n.ts.poll" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: poll }]" @click="togglePoll"><i class="ti ti-chart-arrows"></i></button>
 			<button v-tooltip="i18n.ts.useCw" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: useCw }]" @click="useCw = !useCw"><i class="ti ti-eye-off"></i></button>
 			<button v-tooltip="i18n.ts.hashtags" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: withHashtags }]" @click="withHashtags = !withHashtags"><i class="ti ti-hash"></i></button>
@@ -209,6 +209,7 @@ const posting = ref(false);
 const posted = ref(false);
 const personas = ref<PrivatePersona[]>([]);
 const selectedPersonaId = ref<string | null>(null);
+const MkPrivatePersonaManagerDialog = defineAsyncComponent(() => import('@/components/MkPrivatePersonaManagerDialog.vue'));
 const selectedPersona = computed(() => personas.value.find(p => p.id === selectedPersonaId.value) ?? null);
 const text = ref(props.initialText ?? '');
 const files = ref(props.initialFiles ?? []);
@@ -248,6 +249,7 @@ let hashtagAutocomplete: Autocomplete | null = null;
 
 const uploader = useUploader({
 	multiple: true,
+	getPrivatePersonaId: () => selectedPersona.value?.id ?? null,
 });
 
 onUnmounted(() => {
@@ -584,9 +586,24 @@ function openPersonaMenu() {
 		action: () => {
 			void createPersona();
 		},
+	}, {
+		text: i18n.ts.settings,
+		icon: 'ti ti-settings',
+		action: () => {
+			openPersonaManager();
+		},
 	}];
 
 	os.popupMenu(items, personaButton.value);
+}
+
+function openPersonaManager() {
+	const { dispose } = os.popup(MkPrivatePersonaManagerDialog, {}, {
+		closed: () => {
+			dispose();
+			void loadPersonas();
+		},
+	});
 }
 
 loadPersonas();

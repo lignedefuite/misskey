@@ -90,6 +90,10 @@ export class FileServerService {
 				return reply.send(file);
 			});
 
+			fastify.get<{ Params: { key: string; token: string; } }>('/private-files/:key/:token', async (request, reply) => {
+				return await this.driveHandler.handle(request, reply)
+					.catch(err => this.errorHandler(request, reply, err));
+			});
 			fastify.get<{ Params: { key: string; } }>('/files/:key', async (request, reply) => {
 				return await this.driveHandler.handle(request, reply)
 					.catch(err => this.errorHandler(request, reply, err));

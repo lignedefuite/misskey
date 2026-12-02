@@ -155,6 +155,12 @@ export class MiDriveFile {
 	})
 	public isSensitive: boolean;
 
+	@Column('boolean', {
+		default: false,
+		comment: 'Whether the DriveFile is only accessible by its owner.',
+	})
+	public isPrivate: boolean;
+
 	@Index()
 	@Column('boolean', {
 		default: false,

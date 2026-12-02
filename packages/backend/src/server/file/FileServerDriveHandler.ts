@@ -12,6 +12,7 @@ import { correctFilename } from '@/misc/correct-filename.js';
 import { isMimeImage } from '@/misc/is-mime-image.js';
 import { VideoProcessingService } from '@/core/VideoProcessingService.js';
 import { attachStreamCleanup, handleRangeRequest, setFileResponseHeaders, getSafeContentType, needsCleanup } from './FileServerUtils.js';
+import { verifyPrivateMediaToken } from '@/misc/private-media-token.js';
 import type { FileServerFileResolver } from './FileServerFileResolver.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
@@ -23,7 +24,7 @@ export class FileServerDriveHandler {
 		private videoProcessingService: VideoProcessingService,
 	) {}
 
-	public async handle(request: FastifyRequest<{ Params: { key: string } }>, reply: FastifyReply) {
+	public async handle(request: FastifyRequest<{ Params: { key: string; token?: string } }>, reply: FastifyReply) {
 		const key = request.params.key;
 		const file = await this.fileResolver.resolveFileByAccessKey(key);
 
@@ -37,6 +38,15 @@ export class FileServerDriveHandler {
 			reply.code(204);
 			reply.header('Cache-Control', 'max-age=86400');
 			return;
+		}
+
+		if (file.file.isPrivate) {
+			const token = request.params.token;
+			if (!verifyPrivateMediaToken(this.config, file.file.id, token)) {
+				reply.code(404);
+				reply.header('Cache-Control', 'private, no-store');
+				return reply.sendFile('/dummy.png', this.assetsPath);
+			}
 		}
 
 		try {

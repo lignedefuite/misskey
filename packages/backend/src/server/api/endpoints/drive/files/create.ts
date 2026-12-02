@@ -11,6 +11,7 @@ import { Endpoint } from '@/server/api/endpoint-base.js';
 import { DriveFileEntityService } from '@/core/entities/DriveFileEntityService.js';
 import { DriveService } from '@/core/DriveService.js';
 import { MiMeta } from '@/models/_.js';
+import type { PrivatePersonasRepository } from '@/models/_.js';
 import { DI } from '@/di-symbols.js';
 import { ApiError } from '../../../error.js';
 
@@ -69,6 +70,12 @@ export const meta = {
 			code: 'UNALLOWED_FILE_TYPE',
 			id: '4becd248-7f2c-48c4-a9f0-75edc4f9a1ea',
 		},
+
+		noSuchPersona: {
+			message: 'No such private persona.',
+			code: 'NO_SUCH_PRIVATE_PERSONA',
+			id: 'b4c6c314-417e-42e6-b2a5-df8da6e0239f',
+		},
 	},
 } as const;
 
@@ -80,6 +87,7 @@ export const paramDef = {
 		comment: { type: 'string', nullable: true, maxLength: DB_MAX_IMAGE_COMMENT_LENGTH, default: null },
 		isSensitive: { type: 'boolean', default: false },
 		force: { type: 'boolean', default: false },
+		personaId: { type: 'string', format: 'misskey:id', nullable: true },
 	},
 	required: [],
 } as const;
@@ -92,6 +100,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 		private driveFileEntityService: DriveFileEntityService,
 		private driveService: DriveService,
+		@Inject(DI.privatePersonasRepository)
+		private privatePersonasRepository: PrivatePersonasRepository,
 	) {
 		super(meta, paramDef, async (ps, me, _, file, cleanup, ip, headers) => {
 			// Get 'name' parameter
@@ -107,6 +117,13 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				}
 			}
 
+			let isPrivate = false;
+			if (ps.personaId != null) {
+				const persona = await this.privatePersonasRepository.findOneBy({ id: ps.personaId, userId: me.id });
+				if (persona == null) throw new ApiError(meta.errors.noSuchPersona);
+				isPrivate = true;
+			}
+
 			try {
 				// Create file
 				const driveFile = await this.driveService.addFile({
@@ -117,6 +134,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					folderId: ps.folderId,
 					force: ps.force,
 					sensitive: ps.isSensitive,
+					isPrivate,
 					requestIp: this.serverSettings.enableIpLogging ? ip : null,
 					requestHeaders: this.serverSettings.enableIpLogging ? headers : null,
 				});

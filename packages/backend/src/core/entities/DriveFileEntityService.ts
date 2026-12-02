@@ -18,6 +18,7 @@ import { bindThis } from '@/decorators.js';
 import { isMimeImage } from '@/misc/is-mime-image.js';
 import { IdService } from '@/core/IdService.js';
 import { uniqueByKey } from '@/misc/unique-by-key.js';
+import { createPrivateMediaUrl } from '@/misc/private-media-token.js';
 import { UtilityService } from '../UtilityService.js';
 import { VideoProcessingService } from '../VideoProcessingService.js';
 import { UserEntityService } from './UserEntityService.js';
@@ -89,7 +90,19 @@ export class DriveFileEntityService {
 	}
 
 	@bindThis
+	private getPrivateMediaUrl(file: MiDriveFile, accessKey: string): string {
+		return createPrivateMediaUrl(this.config, accessKey, file.id);
+	}
+
+	@bindThis
 	public getThumbnailUrl(file: MiDriveFile): string | null {
+		if (file.isPrivate) {
+			if (file.thumbnailAccessKey != null) {
+				return this.getPrivateMediaUrl(file, file.thumbnailAccessKey);
+			}
+			return this.getPublicUrl(file);
+		}
+
 		if (file.type.startsWith('video')) {
 			if (file.thumbnailUrl) return file.thumbnailUrl;
 
@@ -113,6 +126,10 @@ export class DriveFileEntityService {
 
 	@bindThis
 	public getPublicUrl(file: MiDriveFile, mode?: 'avatar'): string { // static = thumbnail
+		if (file.isPrivate && file.accessKey != null) {
+			return this.getPrivateMediaUrl(file, file.accessKey);
+		}
+
 		// リモートかつメディアプロキシ
 		if (file.uri != null && file.userHost != null && this.config.externalMediaProxyEnabled) {
 			return this.getProxiedUrl(file.uri, mode);
@@ -209,7 +226,7 @@ export class DriveFileEntityService {
 			isSensitive: file.isSensitive,
 			blurhash: file.blurhash,
 			properties: opts.self ? file.properties : this.getPublicProperties(file),
-			url: opts.self ? file.url : this.getPublicUrl(file),
+			url: opts.self && !file.isPrivate ? file.url : this.getPublicUrl(file),
 			thumbnailUrl: this.getThumbnailUrl(file),
 			comment: file.comment,
 			folderId: file.folderId,
@@ -248,7 +265,7 @@ export class DriveFileEntityService {
 			isSensitive: file.isSensitive,
 			blurhash: file.blurhash,
 			properties: opts.self ? file.properties : this.getPublicProperties(file),
-			url: opts.self ? file.url : this.getPublicUrl(file),
+			url: opts.self && !file.isPrivate ? file.url : this.getPublicUrl(file),
 			thumbnailUrl: this.getThumbnailUrl(file),
 			comment: file.comment,
 			folderId: file.folderId,

@@ -47,7 +47,7 @@ const props = defineProps<{
 }>();
 
 const tab = ref<'featured' | 'notes' | 'all' | 'files'>('all');
-const personaFilter = ref<'all' | 'main' | 'persona'>('main');
+const personaFilter = ref<'all' | 'main' | 'persona'>('all');
 const isSelf = computed(() => $i != null && $i.id === props.user.id);
 
 const featuredPaginator = markRaw(new Paginator('users/featured-notes', {

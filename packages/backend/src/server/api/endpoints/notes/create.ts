@@ -6,7 +6,7 @@
 import ms from 'ms';
 import { In } from 'typeorm';
 import { Inject, Injectable } from '@nestjs/common';
-import type { PrivatePersonasRepository } from '@/models/_.js';
+import type { DriveFilesRepository, PrivatePersonasRepository } from '@/models/_.js';
 import { DI } from '@/di-symbols.js';
 import { MAX_NOTE_TEXT_LENGTH } from '@/const.js';
 import { Endpoint } from '@/server/api/endpoint-base.js';
@@ -235,6 +235,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private noteCreateService: NoteCreateService,
 		@Inject(DI.privatePersonasRepository)
 		private privatePersonasRepository: PrivatePersonasRepository,
+		@Inject(DI.driveFilesRepository)
+		private driveFilesRepository: DriveFilesRepository,
 	) {
 		super(meta, paramDef, async (ps, me) => {
 			try {
@@ -246,8 +248,19 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					throw new ApiError(meta.errors.noSuchPersona);
 				}
 
+				const fileIds = ps.fileIds ?? ps.mediaIds ?? [];
 				if (persona != null) {
-					if ((ps.fileIds?.length ?? 0) > 0 || (ps.mediaIds?.length ?? 0) > 0 || ps.poll != null || ps.renoteId != null || ps.replyId != null || ps.channelId != null) {
+					if (ps.poll != null || ps.renoteId != null || ps.replyId != null || ps.channelId != null) {
+						throw new ApiError(meta.errors.invalidPersonaParams);
+					}
+				}
+
+				if (fileIds.length > 0) {
+					const files = await this.driveFilesRepository.findBy({ id: In(fileIds) });
+					if (files.length !== fileIds.length) {
+						throw new ApiError(meta.errors.noSuchFile);
+					}
+					if (files.some(f => persona != null ? (f.userId !== me.id || !f.isPrivate) : f.isPrivate)) {
 						throw new ApiError(meta.errors.invalidPersonaParams);
 					}
 				}

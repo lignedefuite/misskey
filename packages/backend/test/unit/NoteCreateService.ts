@@ -97,6 +97,7 @@ describe('NoteCreateService', () => {
 			folderId: null,
 			folder: null,
 			isSensitive: false,
+			isPrivate: false,
 			maybeSensitive: false,
 			maybePorn: false,
 			isLink: false,

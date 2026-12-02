@@ -66,6 +66,8 @@ type AddFileArgs = {
 	uri?: string | null;
 	/** Mark file as sensitive */
 	sensitive?: boolean | null;
+	/** Only accessible by owner */
+	isPrivate?: boolean;
 	/** Extension to force */
 	ext?: string | null;
 
@@ -454,6 +456,7 @@ export class DriveService {
 		url = null,
 		uri = null,
 		sensitive = null,
+		isPrivate = false,
 		requestIp = null,
 		requestHeaders = null,
 		ext = null,
@@ -496,7 +499,7 @@ export class DriveService {
 			ext ?? info.type.ext,
 		);
 
-		if (user && !force) {
+		if (user && !force && !isPrivate) {
 		// Check if there is a file with the same hash
 			const matched = await this.driveFilesRepository.findOneBy({
 				md5: info.md5,
@@ -609,6 +612,7 @@ export class DriveService {
 			? this.userEntityService.isLocalUser(user) && profile!.alwaysMarkNsfw ? true :
 			sensitive ?? false
 			: false;
+		file.isPrivate = isPrivate;
 
 		if (user && this.utilityService.isMediaSilencedHost(this.meta.mediaSilencedHosts, user.host)) file.isSensitive = true;
 		if (info.sensitive && profile!.autoSensitive) file.isSensitive = true;

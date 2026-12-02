@@ -19824,6 +19824,8 @@ export interface operations {
                     isSensitive?: boolean;
                     /** @default false */
                     force?: boolean;
+                    /** Format: misskey:id */
+                    personaId?: string | null;
                     /**
                      * Format: binary
                      * @description The file contents.
