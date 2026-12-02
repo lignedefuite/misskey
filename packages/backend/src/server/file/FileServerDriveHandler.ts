@@ -24,8 +24,8 @@ export class FileServerDriveHandler {
 		private videoProcessingService: VideoProcessingService,
 	) {}
 
-	public async handle(request: FastifyRequest<{ Params: { key: string; token?: string } }>, reply: FastifyReply) {
-		const key = request.params.key;
+	public async handle(request: FastifyRequest<{ Params: { key: string; token?: string } }>, reply: FastifyReply, privateParams?: { key: string; token: string }) {
+		const key = privateParams?.key ?? request.params.key;
 		const file = await this.fileResolver.resolveFileByAccessKey(key);
 
 		if (file.kind === 'not-found') {
@@ -41,7 +41,7 @@ export class FileServerDriveHandler {
 		}
 
 		if (file.file.isPrivate) {
-			const token = request.params.token;
+			const token = privateParams?.token ?? request.params.token;
 			if (!verifyPrivateMediaToken(this.config, file.file.id, token)) {
 				reply.code(404);
 				reply.header('Cache-Control', 'private, no-store');
