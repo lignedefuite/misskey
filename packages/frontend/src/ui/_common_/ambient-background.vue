@@ -205,10 +205,10 @@ void main() {
 		// Light mode: keep the fluid's hue/texture, but rebuild it on a
 		// luminous white base instead of darkening the palette.
 		vec3 hsl = rgb2hsl(clamp(color, 0.0, 1.0));
-		hsl.y *= 0.95;
-		hsl.z = 0.68 + hsl.z * 0.22;
+		hsl.y = clamp(hsl.y * 1.35, 0.0, 1.0);
+		hsl.z = 0.62 + hsl.z * 0.20;
 		color = hsl2rgb(hsl);
-		color *= mix(0.80, 1.0, vignette);
+		color *= mix(0.78, 1.0, vignette);
 	} else {
 		color *= vignette;
 	}
