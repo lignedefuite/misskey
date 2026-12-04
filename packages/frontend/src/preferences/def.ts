@@ -228,6 +228,12 @@ export const PREF_DEF = definePreferences({
 	ambientBackgroundAudioSource: {
 		default: 'microphone' as 'microphone' | 'display',
 	},
+	ambientPanelOpacity: {
+		default: 86,
+	},
+	ambientPageOpacity: {
+		default: 30,
+	},
 	animatedMfm: {
 		default: !prefersReducedMotion,
 	},

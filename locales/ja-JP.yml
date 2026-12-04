@@ -3630,6 +3630,10 @@ _ambientBackground:
   microphone: "麦克风"
   display: "共享标签页 / 系统音频"
   audioDenied: "无法获取音频，已停止音频响应。你也可以改用另一种音频来源。"
+  panelOpacity: "面板不透明度"
+  panelOpacityDescription: "卡片、组件和时间线面板的不透明度；越低越能看见动态背景。"
+  pageOpacity: "页面底色不透明度"
+  pageOpacityDescription: "页面底色层的不透明度；越低越能看见动态背景。"
 
 _emojiCategorySettings:
   title: カテゴリの表示設定

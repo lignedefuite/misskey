@@ -211,7 +211,7 @@ rt {
 
 html[data-ambient-background] ._pageContainer,
 html[data-ambient-background] ._pageScrollable {
-	background: color-mix(in srgb, var(--MI_THEME-bg) 30%, transparent);
+	background: color-mix(in srgb, var(--MI_THEME-bg) var(--MI-ambient-page-alpha, 30%), transparent);
 }
 
 ._pageScrollable {

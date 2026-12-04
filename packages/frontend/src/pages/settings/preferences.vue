@@ -669,6 +669,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.source }}</SearchLabel></template>
 										</MkSelect>
 									</MkPreferenceContainer>
+
+									<MkPreferenceContainer v-if="ambientBackground" k="ambientPanelOpacity">
+										<MkRange v-model="ambientPanelOpacity" :min="50" :max="100" :step="1" :textConverter="(v) => v + '%'">
+											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.panelOpacity }}</SearchLabel></template>
+											<template #caption><SearchText>{{ i18n.ts._ambientBackground.panelOpacityDescription }}</SearchText></template>
+										</MkRange>
+									</MkPreferenceContainer>
+
+									<MkPreferenceContainer v-if="ambientBackground" k="ambientPageOpacity">
+										<MkRange v-model="ambientPageOpacity" :min="0" :max="100" :step="1" :textConverter="(v) => v + '%'">
+											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.pageOpacity }}</SearchLabel></template>
+											<template #caption><SearchText>{{ i18n.ts._ambientBackground.pageOpacityDescription }}</SearchText></template>
+										</MkRange>
+									</MkPreferenceContainer>
 								</div>
 							</MkFolder>
 						</SearchMarker>
@@ -1036,6 +1050,8 @@ const uiStyleSelection = ref<UiStyle | null>(uiStyleOverride.value);
 const ambientBackground = prefer.model('ambientBackground');
 const ambientBackgroundAudio = prefer.model('ambientBackgroundAudio');
 const ambientBackgroundAudioSource = prefer.model('ambientBackgroundAudioSource');
+const ambientPanelOpacity = prefer.model('ambientPanelOpacity');
+const ambientPageOpacity = prefer.model('ambientPageOpacity');
 
 watch(uiStyleSelection, (v) => {
 	setUiStyle(v);

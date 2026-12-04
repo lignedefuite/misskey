@@ -13552,6 +13552,22 @@ export interface Locale extends ILocale {
          * 无法获取音频，已停止音频响应。你也可以改用另一种音频来源。
          */
         "audioDenied": string;
+        /**
+         * 面板不透明度
+         */
+        "panelOpacity": string;
+        /**
+         * 卡片、组件和时间线面板的不透明度；越低越能看见动态背景。
+         */
+        "panelOpacityDescription": string;
+        /**
+         * 页面底色不透明度
+         */
+        "pageOpacity": string;
+        /**
+         * 页面底色层的不透明度；越低越能看见动态背景。
+         */
+        "pageOpacityDescription": string;
     };
     "_emojiCategorySettings": {
         /**
