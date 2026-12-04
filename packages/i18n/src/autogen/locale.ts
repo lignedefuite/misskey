@@ -13515,6 +13515,44 @@ export interface Locale extends ILocale {
          */
         "wasteland": string;
     };
+    "_ambientBackground": {
+        /**
+         * 动态背景
+         */
+        "title": string;
+        /**
+         * 全站背景的流体动画。默认无声，不请求任何权限。
+         */
+        "description": string;
+        /**
+         * 启用动态背景
+         */
+        "enable": string;
+        /**
+         * 音频响应
+         */
+        "audio": string;
+        /**
+         * 只在你主动开启时请求麦克风或共享音频；关闭后立即释放。
+         */
+        "audioDescription": string;
+        /**
+         * 音频来源
+         */
+        "source": string;
+        /**
+         * 麦克风
+         */
+        "microphone": string;
+        /**
+         * 共享标签页 / 系统音频
+         */
+        "display": string;
+        /**
+         * 无法获取音频，已停止音频响应。你也可以改用另一种音频来源。
+         */
+        "audioDenied": string;
+    };
     "_emojiCategorySettings": {
         /**
          * カテゴリの表示設定

@@ -219,6 +219,15 @@ export const PREF_DEF = definePreferences({
 	animation: {
 		default: !prefersReducedMotion,
 	},
+	ambientBackground: {
+		default: true,
+	},
+	ambientBackgroundAudio: {
+		default: false,
+	},
+	ambientBackgroundAudioSource: {
+		default: 'microphone' as 'microphone' | 'display',
+	},
 	animatedMfm: {
 		default: !prefersReducedMotion,
 	},

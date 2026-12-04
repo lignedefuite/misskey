@@ -3620,6 +3620,17 @@ _uiStyle:
   glass: "玻璃质感 · Glass"
   wasteland: "粗粝颗粒 · Grain"
 
+_ambientBackground:
+  title: "动态背景"
+  description: "全站背景的流体动画。默认无声，不请求任何权限。"
+  enable: "启用动态背景"
+  audio: "音频响应"
+  audioDescription: "只在你主动开启时请求麦克风或共享音频；关闭后立即释放。"
+  source: "音频来源"
+  microphone: "麦克风"
+  display: "共享标签页 / 系统音频"
+  audioDenied: "无法获取音频，已停止音频响应。你也可以改用另一种音频来源。"
+
 _emojiCategorySettings:
   title: カテゴリの表示設定
   description: 既定で非表示になっているカテゴリも、ここでオンにすれば表示されます。設定はアカウントに保存されます。

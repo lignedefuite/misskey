@@ -4,7 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="[$style.root, { '_forceShrinkSpacer': deviceKind === 'smartphone' }]">
+<div :class="[$style.root, { '_forceShrinkSpacer': deviceKind === 'smartphone', [$style.ambient]: ambientBackground }]">
+	<XAmbientBackground/>
 	<XTitlebar v-if="prefer.r.showTitlebar.value" style="flex-shrink: 0;"/>
 
 	<div :class="$style.nonTitlebarArea">
@@ -43,6 +44,7 @@ import XPreferenceRestore from '@/ui/_common_/PreferenceRestore.vue';
 import XReloadSuggestion from '@/ui/_common_/ReloadSuggestion.vue';
 import XThemePreviewing from '@/ui/_common_/ThemePreviewing.vue';
 import XTitlebar from '@/ui/_common_/titlebar.vue';
+import XAmbientBackground from '@/ui/_common_/ambient-background.vue';
 import XSidebar from '@/ui/_common_/navbar.vue';
 import { isPreviewMode as isThemePreviewMode } from '@/theme.js';
 import * as os from '@/os.js';
@@ -62,6 +64,7 @@ const XStatusBars = defineAsyncComponent(() => import('@/ui/_common_/statusbars.
 const XAnnouncements = defineAsyncComponent(() => import('@/ui/_common_/announcements.vue'));
 
 const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
+const ambientBackground = computed(() => prefer.s.ambientBackground);
 
 const DESKTOP_THRESHOLD = 1100;
 const MOBILE_THRESHOLD = 500;
@@ -128,12 +131,22 @@ function onContextmenu(ev: PointerEvent) {
 $widgets-hide-threshold: 1090px;
 
 .root {
+	position: relative;
 	height: 100dvh;
 	overflow: clip;
 	contain: strict;
 	display: flex;
 	flex-direction: column;
 	background: var(--MI_THEME-navBg);
+
+	&.ambient {
+		background: transparent;
+
+		.contents.withSidebarAndTitlebar,
+		.widgets {
+			background: transparent;
+		}
+	}
 }
 
 .nonTitlebarArea {

@@ -638,6 +638,40 @@ SPDX-License-Identifier: AGPL-3.0-only
 								<template #label><SearchLabel>{{ i18n.ts._uiStyle.title }}</SearchLabel></template>
 							</MkRadios>
 						</SearchMarker>
+
+						<SearchMarker v-slot="slotProps" :keywords="['background', 'ambient', 'fluid', 'audio', 'visualizer', 'wallpaper']">
+							<MkFolder :defaultOpen="slotProps.isParentOfTarget">
+								<template #label><SearchLabel>{{ i18n.ts._ambientBackground.title }}</SearchLabel></template>
+								<template #icon><SearchIcon><i class="ti ti-bg-color"></i></SearchIcon></template>
+
+								<div class="_gaps_s">
+									<MkPreferenceContainer k="ambientBackground">
+										<MkSwitch v-model="ambientBackground">
+											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.enable }}</SearchLabel></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+
+									<MkPreferenceContainer k="ambientBackgroundAudio">
+										<MkSwitch v-model="ambientBackgroundAudio" :disabled="!ambientBackground">
+											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.audio }}</SearchLabel></template>
+											<template #caption><SearchText>{{ i18n.ts._ambientBackground.audioDescription }}</SearchText></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+
+									<MkPreferenceContainer v-if="ambientBackgroundAudio" k="ambientBackgroundAudioSource">
+										<MkSelect
+											v-model="ambientBackgroundAudioSource"
+											:items="[
+												{ label: i18n.ts._ambientBackground.microphone, value: 'microphone' },
+												{ label: i18n.ts._ambientBackground.display, value: 'display' },
+											]"
+										>
+											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.source }}</SearchLabel></template>
+										</MkSelect>
+									</MkPreferenceContainer>
+								</div>
+							</MkFolder>
+						</SearchMarker>
 					</div>
 				</MkFolder>
 			</SearchMarker>
@@ -999,6 +1033,9 @@ const uiStyleOptions = computed((): { value: UiStyle | null; label: string }[] =
 ]);
 
 const uiStyleSelection = ref<UiStyle | null>(uiStyleOverride.value);
+const ambientBackground = prefer.model('ambientBackground');
+const ambientBackgroundAudio = prefer.model('ambientBackgroundAudio');
+const ambientBackgroundAudioSource = prefer.model('ambientBackgroundAudioSource');
 
 watch(uiStyleSelection, (v) => {
 	setUiStyle(v);
