@@ -13,21 +13,53 @@ import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
 import * as os from '@/os.js';
 
+/*
+ * The fragment shader below is adapted from ChromaFlow by Lucien van Wyk,
+ * licensed under the MIT License. The original is a Wallpaper Engine web
+ * wallpaper: https://steamcommunity.com/sharedfiles/filedetails/?id=3708533048
+ */
+
 const enabled = computed(() => prefer.s.ambientBackground);
 
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 
-let ctx: CanvasRenderingContext2D | null = null;
+let gl: WebGLRenderingContext | null = null;
+let program: WebGLProgram | null = null;
+let uniformTime: WebGLUniformLocation | null = null;
+let uniformResolution: WebGLUniformLocation | null = null;
+let uniformColor1: WebGLUniformLocation | null = null;
+let uniformColor2: WebGLUniformLocation | null = null;
+let uniformColor3: WebGLUniformLocation | null = null;
+let uniformColor4: WebGLUniformLocation | null = null;
+let uniformAudioBass: WebGLUniformLocation | null = null;
+let uniformAudioMid: WebGLUniformLocation | null = null;
+let uniformMoveAudio: WebGLUniformLocation | null = null;
+let uniformLightAudio: WebGLUniformLocation | null = null;
+let uniformLightIntensity: WebGLUniformLocation | null = null;
+
 let rafId: number | null = null;
 let mounted = false;
-let lastFrame = 0;
+let shaderTime = 0.0;
+let currentBass = 0.0;
+let currentMid = 0.0;
+let targetBass = 0.0;
+let targetMid = 0.0;
+
 let palette = {
 	bg: 'rgb(6, 9, 17)',
 	accent: 'rgb(34, 211, 238)',
 	mention: 'rgb(167, 139, 250)',
 	renote: 'rgb(52, 211, 153)',
-	link: 'rgb(103, 232, 249)',
+	fg: 'rgb(249, 249, 249)',
 };
+let shaderColors: [number[], number[], number[], number[]] = [
+	[1, 1, 1],
+	[0.055, 0.055, 0.055],
+	[0.129, 0.129, 0.129],
+	[0, 0, 0],
+];
+
+let fallbackCtx: CanvasRenderingContext2D | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let themeObserver: MutationObserver | null = null;
 let colorRefreshTimer: number | null = null;
@@ -39,13 +71,93 @@ let audioData: Uint8Array<ArrayBuffer> | null = null;
 let audioActive = false;
 let audioRequestId = 0;
 
-const blobs = [
-	{ colorIndex: 0, phase: 0.2, speed: 0.13, x: 0.18, y: 0.28, radius: 0.34, wobble: 0.12 },
-	{ colorIndex: 1, phase: 2.4, speed: 0.09, x: 0.76, y: 0.2, radius: 0.3, wobble: 0.16 },
-	{ colorIndex: 2, phase: 4.2, speed: 0.11, x: 0.58, y: 0.7, radius: 0.42, wobble: 0.1 },
-	{ colorIndex: 3, phase: 1.3, speed: 0.07, x: 0.26, y: 0.78, radius: 0.28, wobble: 0.18 },
-	{ colorIndex: 0, phase: 5.1, speed: 0.06, x: 0.88, y: 0.64, radius: 0.24, wobble: 0.14 },
-];
+const vertexSource = `
+attribute vec2 position;
+void main() {
+	gl_Position = vec4(position, 0.0, 1.0);
+}
+`;
+
+const fragmentSource = `
+precision highp float;
+uniform float u_time;
+uniform vec2 u_resolution;
+
+uniform vec3 u_color1;
+uniform vec3 u_color2;
+uniform vec3 u_color3;
+uniform vec3 u_color4;
+
+uniform float u_audio_bass;
+uniform float u_audio_mid;
+
+uniform float u_move_audio;
+uniform float u_light_audio;
+uniform float u_light_intensity;
+
+const float scale = 0.4;
+const float ax = 5.0;
+const float ay = 7.0;
+const float az = 9.0;
+const float aw = 13.0;
+const float bx = 1.0;
+const float by = 1.0;
+
+float cheapNoise(vec3 stp) {
+	vec3 p = stp;
+	vec4 a = vec4(ax, ay, az, aw);
+	return mix(
+		sin(p.z + p.x * a.x + cos(p.x * a.x - p.z)) * cos(p.z + p.y * a.y + cos(p.y * a.x + p.z)),
+		sin(1.0 + p.x * a.z + p.z + cos(p.y * a.w - p.z)) * cos(1.0 + p.y * a.w + p.z + cos(p.x * a.x + p.z)),
+		0.436
+	);
+}
+
+void main() {
+	vec2 vUv = gl_FragCoord.xy / u_resolution.xy;
+	vec2 aR = vec2(u_resolution.x / u_resolution.y, 1.0);
+
+	vec2 st = vUv * aR * (scale - (u_audio_bass * 0.016 * u_move_audio));
+
+	float S = sin(u_time * 0.005);
+	float C = cos(u_time * 0.005);
+
+	vec2 v1 = vec2(cheapNoise(vec3(st, 2.0)), cheapNoise(vec3(st, 1.0)));
+	vec2 v2 = vec2(
+		cheapNoise(vec3(st + bx * v1 + vec2(C * 1.7, S * 9.2), 0.15 * u_time)),
+		cheapNoise(vec3(st + by * v1 + vec2(S * 8.3, C * 2.8), 0.126 * u_time))
+	);
+
+	float n = 0.5 + 0.5 * cheapNoise(vec3(st + v2, 0.0));
+
+	float mix12 = clamp((n * n) * 8.0, 0.0, 1.0);
+	float mix23 = clamp(length(v1), 0.0, 1.0);
+	float shadowStrength = clamp(length(v2.x), 0.0, 1.0);
+
+	vec3 color = mix(u_color1, u_color2, mix12);
+	color = mix(color, u_color3, mix23);
+	color = mix(color, u_color4, shadowStrength);
+
+	color /= n * n + n * 7.0;
+
+	float flashMask = 1.0;
+	flashMask = mix(flashMask, 0.5, mix12);
+	flashMask = mix(flashMask, 0.5, mix23);
+	flashMask = mix(flashMask, 0.0, shadowStrength);
+
+	float flashIntensity = u_audio_mid * 3.0 * u_light_audio * u_light_intensity;
+	vec3 saturatedGlow = (color * 1.5) + (u_color1 * 0.5);
+	color += (saturatedGlow * flashIntensity) * flashMask;
+
+	vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+	float dist = distance(uv, vec2(0.5));
+	float vignette = smoothstep(0.85, 0.25, dist);
+
+	color *= vignette;
+
+	gl_FragColor = vec4(color, 1.0);
+}
+`;
 
 function readPalette() {
 	const style = getComputedStyle(window.document.documentElement);
@@ -55,107 +167,208 @@ function readPalette() {
 		accent: read('--MI_THEME-accent', 'rgb(34, 211, 238)'),
 		mention: read('--MI_THEME-mention', 'rgb(167, 139, 250)'),
 		renote: read('--MI_THEME-renote', 'rgb(52, 211, 153)'),
-		link: read('--MI_THEME-link', 'rgb(103, 232, 249)'),
+		fg: read('--MI_THEME-fg', 'rgb(249, 249, 249)'),
 	};
+}
+
+function parseColor(value: string, fallback: number[]): number[] {
+	const rgb = value.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i);
+	if (rgb) return [Number(rgb[1]) / 255, Number(rgb[2]) / 255, Number(rgb[3]) / 255];
+	const hex = value.match(/^#([0-9a-f]{6})$/i);
+	if (hex) {
+		return [
+			parseInt(hex[1].slice(0, 2), 16) / 255,
+			parseInt(hex[1].slice(2, 4), 16) / 255,
+			parseInt(hex[1].slice(4, 6), 16) / 255,
+		];
+	}
+	const srgb = value.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/i);
+	if (srgb) return [Number(srgb[1]), Number(srgb[2]), Number(srgb[3])];
+	return fallback;
+}
+
+function isDark(color: number[]) {
+	const luminance = color[0] * 0.299 + color[1] * 0.587 + color[2] * 0.114;
+	return luminance < 0.5;
 }
 
 function refreshPalette() {
 	palette = readPalette();
+	const bg = parseColor(palette.bg, [0.02, 0.03, 0.06]);
+	const fg = parseColor(palette.fg, [0.9, 0.9, 0.9]);
+	const accent = parseColor(palette.accent, [0.13, 0.83, 0.93]);
+	const mention = parseColor(palette.mention, [0.65, 0.55, 0.98]);
+	const renote = parseColor(palette.renote, [0.2, 0.83, 0.6]);
+	shaderColors = [
+		accent,
+		mention,
+		renote,
+		isDark(bg) ? bg : fg,
+	];
 }
 
-function isDarkColor(color: string) {
-	const match = color.match(/(\d+(?:\.\d+)?)/g);
-	if (match == null || match.length < 3) return true;
-	const r = Number(match[0]);
-	const g = Number(match[1]);
-	const b = Number(match[2]);
-	return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+function createShader(type: number, source: string) {
+	if (!gl) return null;
+	const shader = gl.createShader(type);
+	if (!shader) return null;
+	gl.shaderSource(shader, source);
+	gl.compileShader(shader);
+	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+		console.error(gl.getShaderInfoLog(shader));
+		gl.deleteShader(shader);
+		return null;
+	}
+	return shader;
+}
+
+function initWebGL() {
+	const canvas = canvasEl.value;
+	if (!canvas) return false;
+	gl = canvas.getContext('webgl', {
+		alpha: false,
+		antialias: false,
+		depth: false,
+		stencil: false,
+		premultipliedAlpha: false,
+		preserveDrawingBuffer: false,
+		powerPreference: 'high-performance',
+	});
+	if (!gl) return false;
+
+	const vertexShader = createShader(gl.VERTEX_SHADER, vertexSource);
+	const fragmentShader = createShader(gl.FRAGMENT_SHADER, fragmentSource);
+	if (!vertexShader || !fragmentShader) return false;
+
+	const nextProgram = gl.createProgram();
+	if (!nextProgram) return false;
+	gl.attachShader(nextProgram, vertexShader);
+	gl.attachShader(nextProgram, fragmentShader);
+	gl.linkProgram(nextProgram);
+	gl.deleteShader(vertexShader);
+	gl.deleteShader(fragmentShader);
+	if (!gl.getProgramParameter(nextProgram, gl.LINK_STATUS)) {
+		console.error(gl.getProgramInfoLog(nextProgram));
+		return false;
+	}
+
+	program = nextProgram;
+	gl.useProgram(program);
+
+	const buffer = gl.createBuffer();
+	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+		-1.0, -1.0, 1.0, -1.0, -1.0, 1.0,
+		-1.0, 1.0, 1.0, -1.0, 1.0, 1.0,
+	]), gl.STATIC_DRAW);
+	const position = gl.getAttribLocation(program, 'position');
+	gl.enableVertexAttribArray(position);
+	gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+	uniformTime = gl.getUniformLocation(program, 'u_time');
+	uniformResolution = gl.getUniformLocation(program, 'u_resolution');
+	uniformColor1 = gl.getUniformLocation(program, 'u_color1');
+	uniformColor2 = gl.getUniformLocation(program, 'u_color2');
+	uniformColor3 = gl.getUniformLocation(program, 'u_color3');
+	uniformColor4 = gl.getUniformLocation(program, 'u_color4');
+	uniformAudioBass = gl.getUniformLocation(program, 'u_audio_bass');
+	uniformAudioMid = gl.getUniformLocation(program, 'u_audio_mid');
+	uniformMoveAudio = gl.getUniformLocation(program, 'u_move_audio');
+	uniformLightAudio = gl.getUniformLocation(program, 'u_light_audio');
+	uniformLightIntensity = gl.getUniformLocation(program, 'u_light_intensity');
+
+	return true;
 }
 
 function resizeCanvas() {
 	const canvas = canvasEl.value;
 	if (!canvas) return;
-	const dpr = Math.min(window.devicePixelRatio || 1, 2);
-	const width = Math.max(1, Math.floor(window.innerWidth * dpr));
-	const height = Math.max(1, Math.floor(window.innerHeight * dpr));
-	if (canvas.width !== width || canvas.height !== height) {
-		canvas.width = width;
-		canvas.height = height;
+	const width = Math.max(1, window.innerWidth);
+	const height = Math.max(1, window.innerHeight);
+	canvas.width = width;
+	canvas.height = height;
+	if (gl) {
+		gl.viewport(0, 0, width, height);
+		if (uniformResolution) gl.uniform2f(uniformResolution, width, height);
 	}
-	ctx = canvas.getContext('2d', { alpha: true });
-	if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-function getAudioEnergy(): number {
-	if (!audioActive || analyser == null || audioData == null) return 0.18;
+function drawFallback() {
+	const canvas = canvasEl.value;
+	if (!fallbackCtx || !canvas) return;
+	const width = window.innerWidth;
+	const height = window.innerHeight;
+	fallbackCtx.globalCompositeOperation = 'source-over';
+	fallbackCtx.globalAlpha = 1;
+	fallbackCtx.fillStyle = palette.bg;
+	fallbackCtx.fillRect(0, 0, width, height);
+	fallbackCtx.globalCompositeOperation = 'lighter';
+	for (let i = 0; i < 5; i++) {
+		const x = width * (0.2 + i * 0.17 + Math.sin(shaderTime / 1000 + i) * 0.08);
+		const y = height * (0.3 + Math.sin(shaderTime / 1300 + i * 1.7) * 0.24);
+		const radius = Math.min(width, height) * (0.32 + currentBass * 0.1);
+		const gradient = fallbackCtx.createRadialGradient(x, y, 0, x, y, radius);
+		gradient.addColorStop(0, i % 2 === 0 ? palette.accent : palette.mention);
+		gradient.addColorStop(1, 'transparent');
+		fallbackCtx.globalAlpha = 0.18;
+		fallbackCtx.fillStyle = gradient;
+		fallbackCtx.beginPath();
+		fallbackCtx.arc(x, y, radius, 0, Math.PI * 2);
+		fallbackCtx.fill();
+	}
+	fallbackCtx.globalCompositeOperation = 'source-over';
+	fallbackCtx.globalAlpha = 1;
+}
+
+function drawFrame() {
+	const canvas = canvasEl.value;
+	if (!canvas) return;
+	if (!gl || !program) {
+		drawFallback();
+		return;
+	}
+
+	if (gl.isContextLost && gl.isContextLost()) return;
+	shaderTime += 16.0 + currentBass * 250.0;
+	gl.uniform1f(uniformTime, shaderTime * 0.0005);
+	gl.uniform3f(uniformColor1, shaderColors[0][0], shaderColors[0][1], shaderColors[0][2]);
+	gl.uniform3f(uniformColor2, shaderColors[1][0], shaderColors[1][1], shaderColors[1][2]);
+	gl.uniform3f(uniformColor3, shaderColors[2][0], shaderColors[2][1], shaderColors[2][2]);
+	gl.uniform3f(uniformColor4, shaderColors[3][0], shaderColors[3][1], shaderColors[3][2]);
+	gl.uniform1f(uniformAudioBass, currentBass);
+	gl.uniform1f(uniformAudioMid, currentMid);
+	gl.uniform1f(uniformMoveAudio, 1.0);
+	gl.uniform1f(uniformLightAudio, 1.0);
+	gl.uniform1f(uniformLightIntensity, 1.0);
+	gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+function updateAudioTargets() {
+	if (!audioActive || analyser == null || audioData == null) {
+		targetBass = 0.0;
+		targetMid = 0.0;
+		return;
+	}
 	analyser.getByteFrequencyData(audioData);
 	let bass = 0;
 	let mid = 0;
-	const len = audioData.length;
-	for (let i = 0; i < len; i++) {
-		const value = audioData[i] / 255;
-		if (i < len * 0.18) bass += value;
-		else if (i < len * 0.55) mid += value;
-	}
-	bass /= Math.max(1, len * 0.18);
-	mid /= Math.max(1, len * 0.37);
-	return Math.min(1, bass * 0.9 + mid * 0.25);
+	for (let i = 0; i < 4; i++) bass += audioData[i] + audioData[i + 64];
+	for (let i = 15; i < 30; i++) mid += audioData[i] + audioData[i + 64];
+	targetBass = bass / 8 / 255;
+	targetMid = mid / 30 / 255;
 }
 
-function drawFrame(time: number) {
-	const canvas = canvasEl.value;
-	if (!ctx || !canvas) return;
-	const width = window.innerWidth;
-	const height = window.innerHeight;
-	const seconds = time / 1000;
-	const energy = getAudioEnergy();
-	const breathe = 0.5 + Math.sin(seconds * 0.45) * 0.5;
-	const intensity = Math.min(1, energy + 0.08);
-	const colors = [palette.accent, palette.mention, palette.renote, palette.link];
+function renderFrame() {
+	updateAudioTargets();
+	currentBass += (targetBass - currentBass) * 0.08;
+	currentMid += (targetMid - currentMid) * 0.15;
+	drawFrame();
+}
 
-	ctx.globalCompositeOperation = 'source-over';
-	ctx.globalAlpha = 1;
-	ctx.fillStyle = palette.bg;
-	ctx.fillRect(0, 0, width, height);
-
-	const dark = isDarkColor(palette.bg);
-	ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-	for (const blob of blobs) {
-		const driftX = Math.sin(seconds * blob.speed + blob.phase) * blob.wobble;
-		const driftY = Math.cos(seconds * blob.speed * 0.8 + blob.phase) * blob.wobble * 0.7;
-		const x = (blob.x + driftX) * width;
-		const y = (blob.y + driftY) * height;
-		const radius = Math.min(width, height) * blob.radius * (0.72 + intensity * 0.5 + breathe * 0.06);
-		const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-		gradient.addColorStop(0, colors[blob.colorIndex % colors.length]);
-		gradient.addColorStop(0.45, colors[blob.colorIndex % colors.length]);
-		gradient.addColorStop(1, 'transparent');
-		ctx.globalAlpha = (dark ? 0.22 : 0.38) + intensity * 0.12;
-		ctx.fillStyle = gradient;
-		ctx.beginPath();
-		ctx.arc(x, y, radius, 0, Math.PI * 2);
-		ctx.fill();
-	}
-
-	// Thin luminous ribbons make the motion legible even on small screens.
-	ctx.globalCompositeOperation = dark ? 'screen' : 'source-over';
-	ctx.globalAlpha = (dark ? 0.12 : 0.22) + intensity * 0.07;
-	for (let layer = 0; layer < 3; layer++) {
-		const yBase = height * (0.26 + layer * 0.24);
-		const amplitude = height * (0.035 + layer * 0.018) * (0.7 + intensity);
-		ctx.beginPath();
-		for (let x = 0; x <= width; x += 24) {
-			const y = yBase + Math.sin(x / width * Math.PI * 2 + seconds * (0.22 + layer * 0.08) + layer) * amplitude;
-			if (x === 0) ctx.moveTo(x, y);
-			else ctx.lineTo(x, y);
-		}
-		ctx.strokeStyle = colors[(layer + 1) % colors.length];
-		ctx.lineWidth = 1;
-		ctx.stroke();
-	}
-
-	ctx.globalCompositeOperation = 'source-over';
-	ctx.globalAlpha = 1;
+function renderOnce() {
+	updateAudioTargets();
+	currentBass += (targetBass - currentBass) * 0.08;
+	currentMid += (targetMid - currentMid) * 0.15;
+	drawFrame();
 }
 
 function stopLoop() {
@@ -166,28 +379,49 @@ function stopLoop() {
 }
 
 function startLoop() {
-	if (!enabled.value || !canvasEl.value || rAFDisabled()) return;
+	if (!enabled.value || !canvasEl.value) return;
 	stopLoop();
-	const tick = (time: number) => {
+	if (!prefer.s.animation) {
+		renderOnce();
+		return;
+	}
+	const tick = () => {
 		if (!enabled.value || window.document.hidden) {
 			rafId = null;
 			return;
 		}
-		if (time - lastFrame >= 33) {
-			lastFrame = time;
-			drawFrame(time);
-		}
+		renderFrame();
 		rafId = requestAnimationFrame(tick);
 	};
 	rafId = requestAnimationFrame(tick);
 }
 
-function rAFDisabled() {
-	return !prefer.s.animation;
+function syncDocumentFlag() {
+	const root = window.document.documentElement;
+	if (enabled.value) {
+		root.dataset.ambientBackground = 'true';
+	} else {
+		delete root.dataset.ambientBackground;
+	}
 }
 
-function drawStatic() {
-	drawFrame(0);
+function applyEnabledState() {
+	syncDocumentFlag();
+	if (!enabled.value) {
+		stopLoop();
+		gl = null;
+		program = null;
+		fallbackCtx = null;
+		return;
+	}
+	refreshPalette();
+	resizeCanvas();
+	if (!gl && !initWebGL()) {
+		fallbackCtx = canvasEl.value?.getContext('2d') ?? null;
+	} else {
+		resizeCanvas();
+	}
+	startLoop();
 }
 
 function onVisibilityChange() {
@@ -236,6 +470,7 @@ async function startAudio() {
 	nextAnalyser.fftSize = 256;
 	nextAnalyser.smoothingTimeConstant = 0.82;
 	sourceNode.connect(nextAnalyser);
+
 	analyser = nextAnalyser;
 	audioData = new Uint8Array(new ArrayBuffer(nextAnalyser.frequencyBinCount));
 	audioActive = true;
@@ -280,30 +515,6 @@ async function syncAudio() {
 	}
 }
 
-function syncDocumentFlag() {
-	const root = window.document.documentElement;
-	if (enabled.value) {
-		root.dataset.ambientBackground = 'true';
-	} else {
-		delete root.dataset.ambientBackground;
-	}
-}
-
-function applyEnabledState() {
-	syncDocumentFlag();
-	resizeCanvas();
-	if (!enabled.value) {
-		stopLoop();
-		return;
-	}
-	refreshPalette();
-	if (rAFDisabled()) {
-		drawStatic();
-	} else {
-		startLoop();
-	}
-}
-
 onMounted(() => {
 	mounted = true;
 	resizeCanvas();
@@ -312,7 +523,7 @@ onMounted(() => {
 	window.document.addEventListener('visibilitychange', onVisibilityChange);
 	resizeObserver = new ResizeObserver(() => {
 		resizeCanvas();
-		if (rAFDisabled()) drawStatic();
+		if (!prefer.s.animation) renderOnce();
 	});
 	if (canvasEl.value) resizeObserver.observe(canvasEl.value);
 	themeObserver = new MutationObserver(() => {
@@ -320,7 +531,7 @@ onMounted(() => {
 		colorRefreshTimer = window.setTimeout(() => {
 			colorRefreshTimer = null;
 			refreshPalette();
-			if (rAFDisabled()) drawStatic();
+			if (!prefer.s.animation) renderOnce();
 		}, 80);
 	});
 	themeObserver.observe(window.document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme', 'data-ui-style'] });
@@ -341,6 +552,10 @@ onBeforeUnmount(() => {
 
 watch(enabled, async () => {
 	await nextTick();
+	if (canvasEl.value) {
+		resizeObserver?.disconnect();
+		resizeObserver?.observe(canvasEl.value);
+	}
 	applyEnabledState();
 }, { flush: 'post' });
 
