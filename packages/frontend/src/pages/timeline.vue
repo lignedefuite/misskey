@@ -329,7 +329,7 @@ definePage(() => ({
 }
 
 .tl {
-	background: var(--MI_THEME-bg);
+	background: transparent;
 	border-radius: var(--MI-radius);
 	overflow: clip;
 }

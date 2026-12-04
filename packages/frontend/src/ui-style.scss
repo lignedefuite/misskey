@@ -205,7 +205,7 @@ html[data-ambient-background] ._ambientSurfaceNav {
 }
 
 html[data-ambient-background] ._ambientSurfaceClear {
-	background: transparent;
+	background: transparent !important;
 }
 
 /* Light mode: tint + frost + soft edge so white panels don't read as stickers. */
