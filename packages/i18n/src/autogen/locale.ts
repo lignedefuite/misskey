@@ -13483,35 +13483,35 @@ export interface Locale extends ILocale {
     };
     "_uiStyle": {
         /**
-         * 外観スタイル
+         * UI 风格 / UI Style
          */
         "title": string;
         /**
-         * UIの形と質感を切り替えます。配色はテーマから別途選べます。
+         * 只改变形状与质感；配色由主题独立决定，互不影响。
          */
         "description": string;
         /**
-         * サーバーの既定に従う
+         * 跟随实例默认 / Follow instance
          */
         "followDefault": string;
         /**
-         * サーバーの既定スタイル
+         * 实例默认 UI 风格 / Default UI style
          */
         "defaultForInstance": string;
         /**
-         * Abyss（丸み・ガラス質）
+         * 柔和圆角 · Soft
          */
         "abyss": string;
         /**
-         * Voltage（直角・硬質）
+         * 直角硬边 · Sharp
          */
         "voltage": string;
         /**
-         * Liquid Glass（大丸み・ぼかし）
+         * 玻璃质感 · Glass
          */
         "glass": string;
         /**
-         * Wasteland（廃土・ざらつき）
+         * 粗粝颗粒 · Grain
          */
         "wasteland": string;
     };
