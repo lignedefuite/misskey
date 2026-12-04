@@ -274,7 +274,17 @@ async function syncAudio() {
 	}
 }
 
+function syncDocumentFlag() {
+	const root = window.document.documentElement;
+	if (enabled.value) {
+		root.dataset.ambientBackground = 'true';
+	} else {
+		delete root.dataset.ambientBackground;
+	}
+}
+
 function applyEnabledState() {
+	syncDocumentFlag();
 	resizeCanvas();
 	if (!enabled.value) {
 		stopLoop();
@@ -313,6 +323,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
 	mounted = false;
+	delete window.document.documentElement.dataset.ambientBackground;
 	stopLoop();
 	stopAudio();
 	window.removeEventListener('resize', applyEnabledState);
