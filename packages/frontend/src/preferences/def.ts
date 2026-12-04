@@ -232,7 +232,7 @@ export const PREF_DEF = definePreferences({
 		default: 86,
 	},
 	ambientPageOpacity: {
-		default: 30,
+		default: 0,
 	},
 	animatedMfm: {
 		default: !prefersReducedMotion,
