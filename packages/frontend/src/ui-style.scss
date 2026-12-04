@@ -207,3 +207,27 @@ html[data-ambient-background] ._ambientSurfaceNav {
 html[data-ambient-background] ._ambientSurfaceClear {
 	background: transparent;
 }
+
+/* Light mode: tint + frost + soft edge so white panels don't read as stickers. */
+html[data-color-scheme='light'][data-ambient-background] ._panel,
+html[data-color-scheme='light'][data-ambient-background] ._ambientSurface {
+	background:
+		linear-gradient(
+			135deg,
+			color-mix(in srgb, var(--MI_THEME-accent) 4%, transparent),
+			color-mix(in srgb, var(--MI_THEME-mention) 3%, transparent)
+		),
+		color-mix(in srgb, var(--MI_THEME-panel) var(--MI-ambient-panel-alpha, 86%), transparent);
+	-webkit-backdrop-filter: blur(9px) saturate(1.06);
+	backdrop-filter: blur(9px) saturate(1.06);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--MI_THEME-divider) 42%, transparent),
+		0 8px 26px color-mix(in srgb, var(--MI_THEME-shadow) 30%, transparent);
+}
+
+html[data-color-scheme='light'][data-ambient-background] ._ambientSurfaceNav {
+	background: color-mix(in srgb, var(--MI_THEME-panel) var(--MI-ambient-panel-alpha, 86%), transparent);
+	-webkit-backdrop-filter: blur(10px) saturate(1.05);
+	backdrop-filter: blur(10px) saturate(1.05);
+	box-shadow: inset -1px 0 0 color-mix(in srgb, var(--MI_THEME-divider) 45%, transparent);
+}
