@@ -193,3 +193,13 @@ html[data-ui-style='wasteland'] h3 {
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
 }
+
+/* ========== Ambient background: slightly translucent normal surfaces ========== */
+html[data-ambient-background] ._panel,
+html[data-ambient-background] ._ambientSurface {
+	background: color-mix(in srgb, var(--MI_THEME-panel) 86%, transparent);
+}
+
+html[data-ambient-background] ._ambientSurfaceClear {
+	background: transparent;
+}
