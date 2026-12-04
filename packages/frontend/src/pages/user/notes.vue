@@ -30,8 +30,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 					:class="$style.personaTab"
 				/>
 			</template>
-			<MkNotesTimeline v-if="tab === 'featured'" :noGap="true" :paginator="featuredPaginator" :class="$style.tl"/>
-			<MkNotesTimeline v-else :noGap="true" :paginator="notesPaginator" :class="$style.tl"/>
+			<MkNotesTimeline v-if="tab === 'featured'" :noGap="true" :paginator="featuredPaginator" :class="[$style.tl, '_ambientSurfaceClear']"/>
+			<MkNotesTimeline v-else :noGap="true" :paginator="notesPaginator" :class="[$style.tl, '_ambientSurfaceClear']"/>
 		</MkStickyContainer>
 	</div>
 </div>
