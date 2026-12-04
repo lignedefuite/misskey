@@ -36,6 +36,7 @@ let uniformAudioMid: WebGLUniformLocation | null = null;
 let uniformMoveAudio: WebGLUniformLocation | null = null;
 let uniformLightAudio: WebGLUniformLocation | null = null;
 let uniformLightIntensity: WebGLUniformLocation | null = null;
+let uniformLightMode: WebGLUniformLocation | null = null;
 
 let rafId: number | null = null;
 let mounted = false;
@@ -94,6 +95,7 @@ uniform float u_audio_mid;
 uniform float u_move_audio;
 uniform float u_light_audio;
 uniform float u_light_intensity;
+uniform float u_light_mode;
 
 const float scale = 0.4;
 const float ax = 5.0;
@@ -102,6 +104,47 @@ const float az = 9.0;
 const float aw = 13.0;
 const float bx = 1.0;
 const float by = 1.0;
+
+vec3 rgb2hsl(vec3 c) {
+	float maxC = max(max(c.r, c.g), c.b);
+	float minC = min(min(c.r, c.g), c.b);
+	float h = 0.0;
+	float s = 0.0;
+	float l = (maxC + minC) * 0.5;
+	float d = maxC - minC;
+	if (d > 0.00001) {
+		s = l > 0.5 ? d / (2.0 - maxC - minC) : d / (maxC + minC);
+		if (maxC == c.r) {
+			h = (c.g - c.b) / d + (c.g < c.b ? 6.0 : 0.0);
+		} else if (maxC == c.g) {
+			h = (c.b - c.r) / d + 2.0;
+		} else {
+			h = (c.r - c.g) / d + 4.0;
+		}
+		h /= 6.0;
+	}
+	return vec3(h, s, l);
+}
+
+float hue2rgb(float p, float q, float t) {
+	if (t < 0.0) t += 1.0;
+	if (t > 1.0) t -= 1.0;
+	if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
+	if (t < 1.0 / 2.0) return q;
+	if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+	return p;
+}
+
+vec3 hsl2rgb(vec3 hsl) {
+	if (hsl.y <= 0.0) return vec3(hsl.z);
+	float q = hsl.z < 0.5 ? hsl.z * (1.0 + hsl.y) : hsl.z + hsl.y - hsl.z * hsl.y;
+	float p = 2.0 * hsl.z - q;
+	return vec3(
+		hue2rgb(p, q, hsl.x + 1.0 / 3.0),
+		hue2rgb(p, q, hsl.x),
+		hue2rgb(p, q, hsl.x - 1.0 / 3.0)
+	);
+}
 
 float cheapNoise(vec3 stp) {
 	vec3 p = stp;
@@ -153,7 +196,17 @@ void main() {
 	float dist = distance(uv, vec2(0.5));
 	float vignette = smoothstep(0.85, 0.25, dist);
 
-	color *= vignette;
+	if (u_light_mode > 0.5) {
+		// Light mode: keep the fluid's hue/texture, but rebuild it on a
+		// luminous white base instead of darkening the palette.
+		vec3 hsl = rgb2hsl(clamp(color, 0.0, 1.0));
+		hsl.y *= 0.55;
+		hsl.z = 0.80 + hsl.z * 0.18;
+		color = hsl2rgb(hsl);
+		color *= mix(0.86, 1.0, vignette);
+	} else {
+		color *= vignette;
+	}
 
 	gl_FragColor = vec4(color, 1.0);
 }
@@ -275,6 +328,7 @@ function initWebGL() {
 	uniformMoveAudio = gl.getUniformLocation(program, 'u_move_audio');
 	uniformLightAudio = gl.getUniformLocation(program, 'u_light_audio');
 	uniformLightIntensity = gl.getUniformLocation(program, 'u_light_intensity');
+	uniformLightMode = gl.getUniformLocation(program, 'u_light_mode');
 
 	return true;
 }
@@ -339,6 +393,7 @@ function drawFrame() {
 	gl.uniform1f(uniformMoveAudio, 1.0);
 	gl.uniform1f(uniformLightAudio, 1.0);
 	gl.uniform1f(uniformLightIntensity, 1.0);
+	gl.uniform1f(uniformLightMode, window.document.documentElement.dataset.colorScheme === 'dark' ? 0.0 : 1.0);
 	gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
 
@@ -541,7 +596,7 @@ onMounted(() => {
 			if (!prefer.s.animation) renderOnce();
 		}, 80);
 	});
-	themeObserver.observe(window.document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme', 'data-ui-style'] });
+	themeObserver.observe(window.document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme', 'data-ui-style', 'data-color-scheme'] });
 	if (prefer.s.ambientBackgroundAudio) void syncAudio();
 });
 
