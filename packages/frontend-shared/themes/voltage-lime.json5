@@ -17,7 +17,7 @@
 		fgHighlighted: ':darken<8<@fg',
 		fgOnAccent: '#0A0A0A',
 		fgOnWhite: '#1a2233',
-		divider: 'rgba(10,10,10,0.85)',
+		divider: ':alpha<0.6<@link',
 		indicator: '@accent',
 		panel: '#ffffff',
 		panelHighlight: '#F4FFD6',
