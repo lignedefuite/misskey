@@ -37,6 +37,7 @@ let audioContext: AudioContext | null = null;
 let analyser: AnalyserNode | null = null;
 let audioData: Uint8Array<ArrayBuffer> | null = null;
 let audioActive = false;
+let audioRequestId = 0;
 
 const blobs = [
 	{ colorIndex: 0, phase: 0.2, speed: 0.13, x: 0.18, y: 0.28, radius: 0.34, wobble: 0.12 },
@@ -129,7 +130,7 @@ function drawFrame(time: number) {
 		gradient.addColorStop(0, colors[blob.colorIndex % colors.length]);
 		gradient.addColorStop(0.45, colors[blob.colorIndex % colors.length]);
 		gradient.addColorStop(1, 'transparent');
-		ctx.globalAlpha = (dark ? 0.18 : 0.28) + intensity * 0.1;
+		ctx.globalAlpha = (dark ? 0.22 : 0.38) + intensity * 0.12;
 		ctx.fillStyle = gradient;
 		ctx.beginPath();
 		ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -138,7 +139,7 @@ function drawFrame(time: number) {
 
 	// Thin luminous ribbons make the motion legible even on small screens.
 	ctx.globalCompositeOperation = dark ? 'screen' : 'source-over';
-	ctx.globalAlpha = (dark ? 0.09 : 0.16) + intensity * 0.06;
+	ctx.globalAlpha = (dark ? 0.12 : 0.22) + intensity * 0.07;
 	for (let layer = 0; layer < 3; layer++) {
 		const yBase = height * (0.26 + layer * 0.24);
 		const amplitude = height * (0.035 + layer * 0.018) * (0.7 + intensity);
@@ -257,6 +258,7 @@ function stopAudio() {
 
 async function syncAudio() {
 	if (!mounted) return;
+	const requestId = ++audioRequestId;
 	if (!enabled.value || !prefer.s.ambientBackgroundAudio) {
 		stopAudio();
 		return;
@@ -264,8 +266,12 @@ async function syncAudio() {
 	stopAudio();
 	try {
 		await startAudio();
+		if (requestId !== audioRequestId || !enabled.value || !prefer.s.ambientBackgroundAudio) {
+			stopAudio();
+		}
 	} catch {
 		stopAudio();
+		if (requestId !== audioRequestId) return;
 		prefer.commit('ambientBackgroundAudio', false);
 		os.alert({
 			type: 'error',
