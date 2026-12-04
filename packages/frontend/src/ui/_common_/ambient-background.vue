@@ -37,6 +37,8 @@ let uniformMoveAudio: WebGLUniformLocation | null = null;
 let uniformLightAudio: WebGLUniformLocation | null = null;
 let uniformLightIntensity: WebGLUniformLocation | null = null;
 let uniformLightMode: WebGLUniformLocation | null = null;
+let uniformPageAlpha: WebGLUniformLocation | null = null;
+let uniformPageColor: WebGLUniformLocation | null = null;
 
 let rafId: number | null = null;
 let mounted = false;
@@ -59,6 +61,7 @@ let shaderColors: [number[], number[], number[], number[]] = [
 	[0.129, 0.129, 0.129],
 	[0, 0, 0],
 ];
+let pageColor: number[] = [1, 1, 1];
 
 let fallbackCtx: CanvasRenderingContext2D | null = null;
 let resizeObserver: ResizeObserver | null = null;
@@ -96,6 +99,8 @@ uniform float u_move_audio;
 uniform float u_light_audio;
 uniform float u_light_intensity;
 uniform float u_light_mode;
+uniform float u_page_alpha;
+uniform vec3 u_page_color;
 
 const float scale = 0.4;
 const float ax = 5.0;
@@ -208,6 +213,11 @@ void main() {
 		color *= vignette;
 	}
 
+	// Shared page veil: every column sees the same base layer, then panels
+	// blend on top of it. This prevents the center column from having an
+	// extra opaque page background that the widgets do not have.
+	color = mix(color, u_page_color, u_page_alpha);
+
 	gl_FragColor = vec4(color, 1.0);
 }
 `;
@@ -252,6 +262,7 @@ function refreshPalette() {
 	const accent = parseColor(palette.accent, [0.13, 0.83, 0.93]);
 	const mention = parseColor(palette.mention, [0.65, 0.55, 0.98]);
 	const renote = parseColor(palette.renote, [0.2, 0.83, 0.6]);
+	pageColor = bg;
 	shaderColors = [
 		accent,
 		mention,
@@ -329,6 +340,8 @@ function initWebGL() {
 	uniformLightAudio = gl.getUniformLocation(program, 'u_light_audio');
 	uniformLightIntensity = gl.getUniformLocation(program, 'u_light_intensity');
 	uniformLightMode = gl.getUniformLocation(program, 'u_light_mode');
+	uniformPageAlpha = gl.getUniformLocation(program, 'u_page_alpha');
+	uniformPageColor = gl.getUniformLocation(program, 'u_page_color');
 
 	return true;
 }
@@ -394,6 +407,8 @@ function drawFrame() {
 	gl.uniform1f(uniformLightAudio, 1.0);
 	gl.uniform1f(uniformLightIntensity, 1.0);
 	gl.uniform1f(uniformLightMode, window.document.documentElement.dataset.colorScheme === 'dark' ? 0.0 : 1.0);
+	gl.uniform1f(uniformPageAlpha, prefer.s.ambientPageOpacity / 100);
+	gl.uniform3f(uniformPageColor, pageColor[0], pageColor[1], pageColor[2]);
 	gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
 
