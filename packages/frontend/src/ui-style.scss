@@ -200,6 +200,10 @@ html[data-ambient-background] ._ambientSurface {
 	background: color-mix(in srgb, var(--MI_THEME-panel) var(--MI-ambient-panel-alpha, 86%), transparent);
 }
 
+html[data-ambient-background] ._ambientSurfaceNav {
+	background: color-mix(in srgb, var(--MI_THEME-panel) 86%, transparent);
+}
+
 html[data-ambient-background] ._ambientSurfaceClear {
 	background: transparent;
 }
