@@ -1,7 +1,7 @@
 {
 	id: 'glass-mist',
 
-	name: 'Glass · Mist',
+	name: '薄雾 · Mist',
 	author: 'iwashi',
 	desc: '晨雾蓝紫',
 	base: 'light',

@@ -3611,14 +3611,14 @@ _qr:
   mfm: "MFM"
 
 _uiStyle:
-  title: "外観スタイル"
-  description: "UIの形と質感を切り替えます。配色はテーマから別途選べます。"
-  followDefault: "サーバーの既定に従う"
-  defaultForInstance: "サーバーの既定スタイル"
-  abyss: "Abyss（丸み・ガラス質）"
-  voltage: "Voltage（直角・硬質）"
-  glass: "Liquid Glass（大丸み・ぼかし）"
-  wasteland: "Wasteland（廃土・ざらつき）"
+  title: "UI 风格 / UI Style"
+  description: "只改变形状与质感；配色由主题独立决定，互不影响。"
+  followDefault: "跟随实例默认 / Follow instance"
+  defaultForInstance: "实例默认 UI 风格 / Default UI style"
+  abyss: "柔和圆角 · Soft"
+  voltage: "直角硬边 · Sharp"
+  glass: "玻璃质感 · Glass"
+  wasteland: "粗粝颗粒 · Grain"
 
 _emojiCategorySettings:
   title: カテゴリの表示設定

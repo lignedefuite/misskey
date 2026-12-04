@@ -1,7 +1,7 @@
 {
 	id: 'glass-rose',
 
-	name: 'Glass · Rose',
+	name: '玫瑰 · Rose',
 	author: 'iwashi',
 	desc: '玫瑰薄纱',
 	base: 'light',

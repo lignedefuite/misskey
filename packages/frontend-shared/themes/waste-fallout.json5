@@ -1,9 +1,9 @@
 {
 	id: 'waste-fallout',
 
-	name: 'Waste · Fallout',
+	name: '落尘 · Fallout',
 	author: 'iwashi',
-	desc: '毒绿+焦土',
+	desc: '毒绿与焦土',
 	base: 'dark',
 	kind: 'dark',
 

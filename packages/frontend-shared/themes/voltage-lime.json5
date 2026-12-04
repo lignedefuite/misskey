@@ -1,9 +1,9 @@
 {
 	id: 'voltage-lime',
 
-	name: 'Voltage · Lime',
+	name: '电光青柠 · Electric Lime',
 	author: 'iwashi',
-	desc: '电光青柠',
+	desc: '白纸上的荧光青柠',
 	base: 'light',
 	kind: 'light',
 

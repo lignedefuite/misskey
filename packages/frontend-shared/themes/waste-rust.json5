@@ -1,7 +1,7 @@
 {
 	id: 'waste-rust',
 
-	name: 'Waste · Rust',
+	name: '锈红 · Rust',
 	author: 'iwashi',
 	desc: '氧化锈红',
 	base: 'dark',

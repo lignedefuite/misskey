@@ -1,7 +1,7 @@
 {
 	id: 'voltage-magenta',
 
-	name: 'Voltage · Magenta',
+	name: '洋红 · Magenta',
 	author: 'iwashi',
 	desc: '霓虹洋红',
 	base: 'light',

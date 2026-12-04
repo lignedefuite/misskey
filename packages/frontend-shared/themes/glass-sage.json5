@@ -1,7 +1,7 @@
 {
 	id: 'glass-sage',
 
-	name: 'Glass · Sage',
+	name: '鼠尾草 · Sage',
 	author: 'iwashi',
 	desc: '鼠尾草',
 	base: 'light',

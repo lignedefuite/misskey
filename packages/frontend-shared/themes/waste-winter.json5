@@ -1,9 +1,9 @@
 {
 	id: 'waste-winter',
 
-	name: 'Waste · Nuclear Winter',
+	name: '冬灰 · Winter',
 	author: 'iwashi',
-	desc: '灰烬+尘黄',
+	desc: '灰烬与尘黄',
 	base: 'dark',
 	kind: 'dark',
 

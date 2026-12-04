@@ -1,7 +1,7 @@
 {
 	id: 'voltage-azure',
 
-	name: 'Voltage · Azure',
+	name: '天蓝 · Azure',
 	author: 'iwashi',
 	desc: '电蓝',
 	base: 'light',
