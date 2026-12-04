@@ -62,6 +62,15 @@ function refreshPalette() {
 	palette = readPalette();
 }
 
+function isDarkColor(color: string) {
+	const match = color.match(/(\d+(?:\.\d+)?)/g);
+	if (match == null || match.length < 3) return true;
+	const r = Number(match[0]);
+	const g = Number(match[1]);
+	const b = Number(match[2]);
+	return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+}
+
 function resizeCanvas() {
 	const canvas = canvasEl.value;
 	if (!canvas) return;
@@ -108,7 +117,8 @@ function drawFrame(time: number) {
 	ctx.fillStyle = palette.bg;
 	ctx.fillRect(0, 0, width, height);
 
-	ctx.globalCompositeOperation = 'lighter';
+	const dark = isDarkColor(palette.bg);
+	ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
 	for (const blob of blobs) {
 		const driftX = Math.sin(seconds * blob.speed + blob.phase) * blob.wobble;
 		const driftY = Math.cos(seconds * blob.speed * 0.8 + blob.phase) * blob.wobble * 0.7;
@@ -119,7 +129,7 @@ function drawFrame(time: number) {
 		gradient.addColorStop(0, colors[blob.colorIndex % colors.length]);
 		gradient.addColorStop(0.45, colors[blob.colorIndex % colors.length]);
 		gradient.addColorStop(1, 'transparent');
-		ctx.globalAlpha = 0.1 + intensity * 0.05;
+		ctx.globalAlpha = (dark ? 0.18 : 0.28) + intensity * 0.1;
 		ctx.fillStyle = gradient;
 		ctx.beginPath();
 		ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -127,8 +137,8 @@ function drawFrame(time: number) {
 	}
 
 	// Thin luminous ribbons make the motion legible even on small screens.
-	ctx.globalCompositeOperation = 'screen';
-	ctx.globalAlpha = 0.09 + intensity * 0.05;
+	ctx.globalCompositeOperation = dark ? 'screen' : 'source-over';
+	ctx.globalAlpha = (dark ? 0.09 : 0.16) + intensity * 0.06;
 	for (let layer = 0; layer < 3; layer++) {
 		const yBase = height * (0.26 + layer * 0.24);
 		const amplitude = height * (0.035 + layer * 0.018) * (0.7 + intensity);
