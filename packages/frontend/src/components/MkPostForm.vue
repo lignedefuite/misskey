@@ -343,7 +343,7 @@ const canPost = computed((): boolean => {
 					cwTextLength.value <= maxCwTextLength
 				) : true
 		) &&
-		(files.value.length <= 16) &&
+		(files.value.length <= 32) &&
 		(!poll.value || poll.value.choices.length >= 2);
 });
 
