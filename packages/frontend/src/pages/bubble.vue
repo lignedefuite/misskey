@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 <PageWithHeader>
 	<div class="_spacer" style="--MI_SPACER-w: 800px;">
 		<div :class="$style.intro">
-			<p>{{ i18n.ts.bubbleDescription }}</p>
+			<p>{{ i18n.ts.bubbleDescription || '来自 wxw.moe / m.otter.homes 的公开时间线聚合。' }}</p>
 			<MkButton :disabled="loading" @click="load">{{ i18n.ts.reload }}</MkButton>
 		</div>
 
@@ -96,7 +96,7 @@ async function load() {
 onMounted(load);
 
 definePage(() => ({
-	title: i18n.ts.bubble,
+	title: i18n.ts.bubble || 'Bubble',
 	icon: 'ti ti-bubble',
 }));
 </script>
