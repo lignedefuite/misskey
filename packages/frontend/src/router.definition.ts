@@ -29,10 +29,6 @@ export const ROUTE_DEF = [{
 	path: '/timeline',
 	component: PageTimeline,
 }, {
-	path: '/bubble',
-	component: page(() => import('@/pages/bubble.vue')),
-	loginRequired: true,
-}, {
 	path: '/@:username/pages/:pageName(*)',
 	component: page(() => import('@/pages/page.vue')),
 }, {

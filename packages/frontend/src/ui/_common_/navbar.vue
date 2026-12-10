@@ -22,9 +22,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkA v-tooltip.noDelay.right="i18n.ts.timeline" :class="$style.item" :activeClass="$style.active" to="/" exact>
 				<i :class="$style.itemIcon" class="ti ti-home ti-fw" style="view-transition-name: navbar-homeIcon;"></i><span :class="$style.itemText">{{ i18n.ts.timeline }}</span>
 			</MkA>
-			<MkA v-tooltip.noDelay.right="i18n.ts.bubble" :class="$style.item" :activeClass="$style.active" to="/bubble">
-				<i :class="$style.itemIcon" class="ti ti-message-circle-2 ti-fw"></i><span :class="$style.itemText">{{ i18n.ts.bubble || 'Bubble' }}</span>
-			</MkA>
 			<template v-for="item in prefer.r.menu.value">
 				<div v-if="item === '-'" :class="$style.divider"></div>
 				<component
