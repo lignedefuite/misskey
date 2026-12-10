@@ -38,7 +38,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			v-for="child in visibleChildTree"
 			:key="`custom:${child.value}`"
 			:initialShown="initialShown"
-			:emojis="computed(() => visibleCustomEmojis.filter(e => e.category === child.category).map(e => `:${e.name}:`))"
+			:emojis="computed(() => visibleCustomEmojis.filter(e => isEmojiInCategory(e, child.category)).map(e => `:${e.name}:`))"
 			:hasChildSection="child.children.length !== 0"
 			:customEmojiTree="child.children"
 			@chosen="nestedChosen"
@@ -105,8 +105,15 @@ const visibleCustomEmojis = computed(() => {
 	return customEmojis.value.filter(isCustomEmojiVisible);
 });
 
+function isEmojiInCategory(emoji: { category?: string | null }, category: string): boolean {
+	// 空カテゴリノードの category は '' だが、未分類絵文字の category は null。
+	return category === ''
+		? (emoji.category === 'null' || !emoji.category)
+		: emoji.category === category;
+}
+
 function subtreeHasVisibleEmoji(node: CustomEmojiFolderTree): boolean {
-	if (visibleCustomEmojis.value.some(e => e.category === node.category)) return true;
+	if (visibleCustomEmojis.value.some(e => isEmojiInCategory(e, node.category))) return true;
 	return node.children.some(child => subtreeHasVisibleEmoji(child));
 }
 

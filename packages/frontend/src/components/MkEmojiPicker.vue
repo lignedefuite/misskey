@@ -307,7 +307,9 @@ const visibleCustomEmojis = computed(() => {
 });
 
 function subtreeHasVisibleEmoji(node: CustomEmojiFolderTree): boolean {
-	if (visibleCustomEmojis.value.some(e => e.category === node.category)) return true;
+	// 空カテゴリノードの category は '' だが、未分類絵文字の category は null なので、
+	// 単純比較だと「その他」ノードが可視判定から漏れる。filterCategory で同一視する。
+	if (visibleCustomEmojis.value.some(e => filterCategory(e, node.category))) return true;
 	return node.children.some(child => subtreeHasVisibleEmoji(child));
 }
 
