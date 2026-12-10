@@ -32,7 +32,10 @@ const SOURCES: Source[] = [
 
 const SOURCE_HOSTS = SOURCES.map(source => source.host);
 const INGEST_INTERVAL = 60_000;
-const INGEST_PER_SOURCE = 12;
+// Mastodon caps a public timeline page at 40 posts; this is also the
+// maximum number of fresh remote notes we ask the AP resolver to cache
+// per source per refresh cycle.
+const INGEST_PER_SOURCE = 40;
 
 let lastIngestAt = 0;
 let ingestPromise: Promise<void> | null = null;
