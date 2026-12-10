@@ -14920,6 +14920,12 @@ export interface operations {
                 'application/json': {
                     /** @default 20 */
                     limit?: number;
+                    /** Format: misskey:id */
+                    sinceId?: string;
+                    /** Format: misskey:id */
+                    untilId?: string;
+                    sinceDate?: number;
+                    untilDate?: number;
                 };
             };
         };
@@ -14930,7 +14936,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    'application/json': Record<string, never>[];
+                    'application/json': components['schemas']['Note'][];
                 };
             };
             /** @description Client error */

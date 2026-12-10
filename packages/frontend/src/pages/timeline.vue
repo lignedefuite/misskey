@@ -23,19 +23,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 			:onlyFiles="onlyFiles"
 			:sound="true"
 		/>
-		<BubbleTimeline v-else ref="bubbleComponent" />
+		<MkNotesTimeline v-else ref="bubbleComponent" :paginator="bubblePaginator" :noGap="true" :pullToRefresh="true" />
 	</div>
 </PageWithHeader>
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, provide, useTemplateRef, ref, onMounted, onActivated } from 'vue';
+import { computed, watch, provide, useTemplateRef, ref, onMounted, onActivated, markRaw } from 'vue';
 import type { Tab } from '@/components/global/MkPageHeader.tabs.vue';
 import type { MenuItem } from '@/types/menu.js';
 import type { BasicTimelineType } from '@/timelines.js';
 import type { PageHeaderItem } from '@/types/page-header.js';
 import MkStreamingNotesTimeline from '@/components/MkStreamingNotesTimeline.vue';
-import BubbleTimeline from '@/components/BubbleTimeline.vue';
+import MkNotesTimeline from '@/components/MkNotesTimeline.vue';
 import MkPostForm from '@/components/MkPostForm.vue';
 import * as os from '@/os.js';
 import { store } from '@/store.js';
@@ -48,9 +48,11 @@ import { deepMerge } from '@/utility/merge.js';
 import { miLocalStorage } from '@/local-storage.js';
 import { availableBasicTimelines, hasWithReplies, isAvailableBasicTimeline, isBasicTimeline, basicTimelineIconClass } from '@/timelines.js';
 import { prefer } from '@/preferences.js';
+import { Paginator } from '@/utility/paginator.js';
 
 const tlComponent = useTemplateRef('tlComponent');
 const bubbleComponent = useTemplateRef('bubbleComponent');
+const bubblePaginator = markRaw(new Paginator('bubble/timeline', { limit: 10 }));
 
 type TimelinePageSrc = BasicTimelineType | `list:${string}` | 'bubble';
 
