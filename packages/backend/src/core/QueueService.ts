@@ -85,6 +85,10 @@ const REPEATABLE_SYSTEM_JOB_DEF = [{
 	name: 'cleanRemoteNotes',
 	// 毎日午前4時に起動(最も人の少ない時間帯)
 	pattern: '0 4 * * *',
+}, {
+	name: 'bubbleIngest',
+	// Keep the curated Bubble feed warm without tying remote reads to user requests.
+	pattern: '*/5 * * * *',
 }];
 
 function parseRedisInfo(infoText: string): Record<string, string> {
