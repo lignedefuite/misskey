@@ -133,6 +133,14 @@ export interface Locale extends ILocale {
      */
     "timeline": string;
     /**
+     * Bubble
+     */
+    "bubble": string;
+    /**
+     * 管理者が選んだインスタンスの公開タイムラインをまとめて表示します。
+     */
+    "bubbleDescription": string;
+    /**
      * 自己紹介はありません
      */
     "noAccountDescription": string;

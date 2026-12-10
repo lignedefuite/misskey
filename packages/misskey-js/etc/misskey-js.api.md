@@ -630,6 +630,12 @@ type BubbleGameRankingResponse = operations['bubble-game___ranking']['responses'
 type BubbleGameRegisterRequest = operations['bubble-game___register']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
+type BubbleTimelineRequest = operations['bubble___timeline']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type BubbleTimelineResponse = operations['bubble___timeline']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
 type Channel = components['schemas']['Channel'];
 
 // Warning: (ae-forgotten-export) The symbol "AnyOf" needs to be exported by the entry point index.d.ts
@@ -1725,6 +1731,8 @@ declare namespace entities {
         BubbleGameRankingRequest,
         BubbleGameRankingResponse,
         BubbleGameRegisterRequest,
+        BubbleTimelineRequest,
+        BubbleTimelineResponse,
         ChannelsCreateRequest,
         ChannelsCreateResponse,
         ChannelsFavoriteRequest,
