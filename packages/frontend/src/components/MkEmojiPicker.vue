@@ -58,6 +58,22 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</div>
 		</section>
 
+		<div class="rollBar">
+			<button class="_button rollButton" :disabled="visibleCustomEmojis.length === 0" @click="roll">
+				<i class="ti ti-dice"></i> Roll 10 个冷门表情
+			</button>
+		</div>
+		<XSection
+			v-if="rollResult.length > 0"
+			:initialShown="true"
+			stateKey="roll"
+			:emojis="rollResult"
+			:hasChildSection="false"
+			@chosen="chosen"
+		>
+			<i class="ti ti-dice ti-fw"></i> Roll 结果（再点一次重新抽）
+		</XSection>
+
 		<div v-if="tab === 'index'" class="group index">
 			<section v-if="showPinned && (pinned && pinned.length > 0)">
 				<div class="body">
@@ -248,6 +264,27 @@ onBeforeUnmount(() => {
 
 const recentlyUsedEmojis = store.r.recentlyUsedEmojis;
 const { favorites, isFavorite, toggleFavorite } = useEmojiFavorites();
+
+const rollResult = ref<string[]>([]);
+
+function roll(): void {
+	const recent = new Set((recentlyUsedEmojis.value ?? []).map(e => e.replace(/^:/, '').replace(/:$/, '')));
+	const pool = visibleCustomEmojis.value.filter(e => !recent.has(e.name) && !isFavorite(`:${e.name}:`));
+	if (pool.length === 0) {
+		rollResult.value = [];
+		return;
+	}
+	const picked: string[] = [];
+	const used = new Set<number>();
+	while (picked.length < Math.min(10, pool.length) && used.size < pool.length) {
+		const i = Math.floor(Math.random() * pool.length);
+		if (used.has(i)) continue;
+		used.add(i);
+		picked.push(`:${pool[i].name}:`);
+	}
+	rollResult.value = picked;
+}
+
 const { preview, showPreview, movePreview, hidePreview } = useEmojiPreview();
 
 const recentlyUsedEmojisDef = computed(() => {
@@ -1016,5 +1053,35 @@ defineExpose({
 	white-space: nowrap;
 	font-size: 11px;
 	opacity: 0.62;
+}
+
+.rollBar {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	padding: 6px 10px;
+}
+
+.rollButton {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px;
+	border: 1px solid var(--MI_THEME-divider);
+	border-radius: 999px;
+	background: var(--MI_THEME-panel);
+	color: var(--MI_THEME-fg);
+	font-size: 12px;
+	opacity: 0.75;
+
+	&:hover {
+		opacity: 1;
+		border-color: var(--MI_THEME-accent);
+	}
+
+	&:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
 }
 </style>
