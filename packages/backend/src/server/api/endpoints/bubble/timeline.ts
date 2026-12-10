@@ -88,6 +88,7 @@ async function ingest(apNoteService: ApNoteService): Promise<void> {
 export const meta = {
 	tags: ['notes'],
 	requireCredential: true,
+	requireAdmin: true,
 	kind: 'read:account',
 	limit: { duration: ms('1min'), max: 60 },
 

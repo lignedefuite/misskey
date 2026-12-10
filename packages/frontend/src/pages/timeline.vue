@@ -198,7 +198,9 @@ function saveTlFilter(key: keyof typeof store.s.tl.filter, newValue: boolean) {
 }
 
 function switchTlIfNeeded() {
-	if (isBasicTimeline(src.value) && !isAvailableBasicTimeline(src.value)) {
+	if (src.value === 'bubble' && !$i?.isAdmin) {
+		src.value = availableBasicTimelines()[0];
+	} else if (isBasicTimeline(src.value) && !isAvailableBasicTimeline(src.value)) {
 		src.value = availableBasicTimelines()[0];
 	}
 }
@@ -288,12 +290,12 @@ const headerTabs = computed(() => [...(prefer.r.pinnedUserLists.value.map(l => (
 	title: i18n.ts._timelines[tl],
 	icon: basicTimelineIconClass(tl),
 	iconOnly: true,
-})), {
+})), ...($i?.isAdmin ? [{
 	key: 'bubble',
 	title: i18n.ts.bubble || 'Bubble',
 	icon: 'ti ti-message-circle-2',
 	iconOnly: true,
-}, {
+}] : []), {
 	icon: 'ti ti-list',
 	title: i18n.ts.lists,
 	iconOnly: true,
