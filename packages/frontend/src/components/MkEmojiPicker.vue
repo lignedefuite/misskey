@@ -102,7 +102,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				:initialShown="true"
 				stateKey="recent"
 				:emojis="recentlyUsedEmojis"
-				:disabledEmojis="computed(() => (recentlyUsedEmojis.value ?? []).filter(e => !canReact(getDef(e))))"
+				:disabledEmojis="computed(() => (recentlyUsedEmojis ?? []).filter(e => !canReact(getDef(e))))"
 				:hasChildSection="false"
 				@chosen="chosen"
 			>
@@ -114,7 +114,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				:initialShown="true"
 				stateKey="favorites"
 				:emojis="favorites"
-				:disabledEmojis="computed(() => (favorites.value ?? []).filter(e => !canReact(getDef(e))))"
+				:disabledEmojis="computed(() => (favorites ?? []).filter(e => !canReact(getDef(e))))"
 				:hasChildSection="false"
 				@chosen="chosen"
 			>

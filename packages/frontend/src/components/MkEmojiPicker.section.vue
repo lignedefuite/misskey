@@ -12,7 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</header>
 	<div v-if="shown" class="body">
 		<button
-			v-for="emoji in emojis"
+			v-for="emoji in renderedEmojis"
 			:key="emoji"
 			:data-emoji="emoji"
 			class="_button item"
@@ -26,6 +26,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<i :class="isFavorite(emoji) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
 			</span>
 		</button>
+		<button v-if="hasMore" class="_textButton showMore" @click="showMore">{{ i18n.ts.showMore }} ({{ emojis.length - renderedCount }})</button>
 	</div>
 </section>
 <!-- フォルダの中にはカスタム絵文字やフォルダがある -->
@@ -48,7 +49,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 	<div v-if="shown" class="body">
 		<button
-			v-for="emoji in emojis"
+			v-for="emoji in renderedEmojis"
 			:key="emoji"
 			:data-emoji="emoji"
 			class="_button item"
@@ -62,6 +63,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<i :class="isFavorite(emoji) ? 'ti ti-star-filled' : 'ti ti-star'"></i>
 			</span>
 		</button>
+		<button v-if="hasMore" class="_textButton showMore" @click="showMore">{{ i18n.ts.showMore }} ({{ emojis.length - renderedCount }})</button>
 	</div>
 </section>
 </template>
@@ -95,10 +97,20 @@ const emit = defineEmits<{
 	(ev: 'chosen', v: string, event: PointerEvent): void;
 }>();
 
+const INITIAL_RENDER_COUNT = 80;
+
 const emojis = computed(() => {
 	const value = Array.isArray(props.emojis) ? props.emojis : props.emojis?.value;
 	return Array.isArray(value) ? value : [];
 });
+
+const renderedCount = ref(INITIAL_RENDER_COUNT);
+const renderedEmojis = computed(() => emojis.value.slice(0, renderedCount.value));
+const hasMore = computed(() => renderedCount.value < emojis.value.length);
+
+function showMore(): void {
+	renderedCount.value += INITIAL_RENDER_COUNT;
+}
 
 const visibleCustomEmojis = computed(() => {
 	void prefer.r.emojiCategoryOverrides.value;
@@ -152,6 +164,15 @@ function nestedChosen(emoji: string, ev: PointerEvent) {
 </script>
 
 <style lang="scss" scoped>
+.showMore {
+	display: block;
+	grid-column: 1 / -1;
+	width: 100%;
+	padding: 8px;
+	font-size: 84%;
+	color: var(--MI_THEME-accent);
+}
+
 .star {
 	position: absolute;
 	top: 1px;

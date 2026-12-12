@@ -13,6 +13,9 @@ type PreviewState = {
 
 const preview = ref<PreviewState | null>(null);
 
+let previewFrame: number | null = null;
+let pendingPointer: { x: number; y: number } | null = null;
+
 function canHover(): boolean {
 	return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
@@ -25,10 +28,22 @@ export function useEmojiPreview() {
 
 	function movePreview(ev: PointerEvent): void {
 		if (preview.value == null) return;
-		preview.value = { ...preview.value, x: ev.clientX, y: ev.clientY };
+		pendingPointer = { x: ev.clientX, y: ev.clientY };
+		if (previewFrame != null) return;
+		previewFrame = window.requestAnimationFrame(() => {
+			previewFrame = null;
+			if (preview.value == null || pendingPointer == null) return;
+			preview.value = { ...preview.value, x: pendingPointer.x, y: pendingPointer.y };
+			pendingPointer = null;
+		});
 	}
 
 	function hidePreview(): void {
+		if (previewFrame != null) {
+			window.cancelAnimationFrame(previewFrame);
+			previewFrame = null;
+		}
+		pendingPointer = null;
 		preview.value = null;
 	}
 
