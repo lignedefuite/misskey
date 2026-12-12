@@ -11,7 +11,7 @@ import { QueryService } from '@/core/QueryService.js';
 import { NoteEntityService } from '@/core/entities/NoteEntityService.js';
 import type { NotesRepository } from '@/models/_.js';
 
-const BUBBLE_HOSTS = ['wxw.moe', 'm.otter.homes'];
+const BUBBLE_HOSTS = ['wxw.moe', 'm.otter.homes', 'c7.io'];
 
 export const meta = {
 	tags: ['notes'],

@@ -28,6 +28,7 @@ type MastodonStatus = {
 const SOURCES: Source[] = [
 	{ host: 'wxw.moe', tokenPath: null },
 	{ host: 'm.otter.homes', tokenPath: '/misskey/.config/bubble/otter-token' },
+	{ host: 'c7.io', tokenPath: null },
 ];
 
 // Mastodon caps one public timeline page at 40. We page backwards until
