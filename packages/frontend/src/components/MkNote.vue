@@ -64,7 +64,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkCwButton v-if="!autoRevealOwn" v-model="showContent" :text="appearNote.text" :renote="appearNote.renote" :files="appearNote.files" :poll="appearNote.poll" style="margin: 4px 0;"/>
 				</p>
 				<div v-show="appearNote.cw == null || showContent || autoRevealOwn" :class="[{ [$style.contentCollapsed]: collapsed }]">
-					<div :class="$style.text">
+					<div :class="$style.text" @mousedown="onTextMousedown" @click="onTextClick">
 						<span v-if="appearNote.isHidden" style="opacity: 0.5">({{ i18n.ts.private }})</span>
 						<MkA v-if="appearNote.replyId" :class="$style.replyIcon" :to="`/notes/${appearNote.replyId}`"><i class="ti ti-arrow-back-up"></i></MkA>
 						<Mfm
@@ -207,6 +207,7 @@ import { $i } from '@/i.js';
 import { getNoteSummary } from '@/utility/get-note-summary.js';
 import { isEnabledUrlPreview } from '@/utility/url-preview.js';
 import { focusPrev, focusNext } from '@/utility/focus.js';
+import { useRouter } from '@/router.js';
 import number from '@/filters/number.js';
 import { DI } from '@/di.js';
 import type { Keymap } from '@/utility/hotkey.js';
@@ -246,6 +247,7 @@ const currentClip = inject<Ref<Misskey.entities.Clip> | null>('currentClip', nul
 const currentAntenna = inject<Ref<Misskey.entities.Antenna | null> | null>('currentAntenna', null);
 
 // Template Refsの定義
+const router = useRouter();
 const rootEl = useTemplateRef('rootEl');
 const menuButton = useTemplateRef('menuButton');
 const renoteButton = useTemplateRef('renoteButton');
@@ -304,6 +306,32 @@ provide(DI.mfmEmojiReactCallback, reactViaMfmEmoji);
 
 // MkNote固有
 const showSoftWordMutedWord = computed(() => prefer.s.showSoftWordMutedWord);
+
+let textWasSelected = false;
+
+function onTextMousedown(): void {
+	const selection = window.getSelection();
+	textWasSelected = selection != null && !selection.isCollapsed && selection.toString().length > 0;
+}
+
+function onTextClick(ev: MouseEvent): void {
+	if (textWasSelected) {
+		textWasSelected = false;
+		return;
+	}
+	if (ev.defaultPrevented) return;
+	if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+
+	const target = ev.target as HTMLElement | null;
+	if (target?.closest('a, button, input, textarea, select, [contenteditable], [role="button"], img, .emoji, [data-emoji]')) return;
+
+	const selection = window.getSelection();
+	if (selection != null && !selection.isCollapsed && selection.toString().length > 0) return;
+
+	const id = appearNote.value?.id;
+	if (id == null) return;
+	router.push('/notes/' + id);
+}
 
 // 自分の投稿に限り、閲覧注意コンテンツとCWを既定で展開する
 const autoRevealOwn = computed(() => prefer.r.autoRevealOwnSensitiveContent.value && $i != null && appearNote.userId === $i.id);
@@ -645,6 +673,7 @@ const keymap = {
 
 .text {
 	overflow-wrap: break-word;
+	cursor: pointer;
 }
 
 .replyIcon {
