@@ -488,6 +488,7 @@ const keymap = {
 }
 
 .note {
+	--MI-customEmojiHoverScale: 3;
 	padding: 32px;
 	font-size: 1.2em;
 
