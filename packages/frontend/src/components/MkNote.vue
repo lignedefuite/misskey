@@ -584,6 +584,7 @@ const keymap = {
 }
 
 .main {
+	--MI-customEmojiHoverScale: 3;
 	flex: 1;
 	min-width: 0;
 }

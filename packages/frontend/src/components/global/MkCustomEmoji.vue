@@ -255,7 +255,9 @@ function unmute() {
 	transition: transform 0.2s ease;
 
 	&:hover {
-		transform: scale(1.2);
+		position: relative;
+		z-index: 1;
+		transform: scale(var(--MI-customEmojiHoverScale, 1.2));
 	}
 }
 
