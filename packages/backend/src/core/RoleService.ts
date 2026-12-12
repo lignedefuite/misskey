@@ -104,7 +104,7 @@ export const DEFAULT_POLICIES: RolePolicies = {
 	userListLimit: 10,
 	userEachUserListsLimit: 50,
 	rateLimitFactor: 1,
-	avatarDecorationLimit: 1,
+	avatarDecorationLimit: 5,
 	canImportAntennas: false,
 	canImportBlocking: false,
 	canImportFollowing: false,
