@@ -328,7 +328,7 @@ function onTextClick(ev: MouseEvent): void {
 	const selection = window.getSelection();
 	if (selection != null && !selection.isCollapsed && selection.toString().length > 0) return;
 
-	const id = appearNote.value?.id;
+	const id = appearNote?.id;
 	if (id == null) return;
 	router.push('/notes/' + id);
 }
