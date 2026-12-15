@@ -619,7 +619,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 								<MkPreferenceContainer k="wallpaper">
 									<div :class="$style.wallpaper">
 										<div :class="$style.wallpaperHeader">
-											<div :class="$style.wallpaperTitle">{{ i18n.ts.wallpaper }}</div>
+											<div :class="$style.wallpaperTitle"><SearchLabel>{{ i18n.ts.wallpaper }}</SearchLabel></div>
 											<div :class="$style.wallpaperButtons">
 												<MkButton inline @click="setWallpaper">{{ i18n.ts.setWallpaper }}</MkButton>
 												<MkButton v-if="wallpaper != null" inline danger @click="wallpaper = null">{{ i18n.ts.removeWallpaper }}</MkButton>
