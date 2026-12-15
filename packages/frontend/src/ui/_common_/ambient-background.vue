@@ -486,7 +486,7 @@ function syncDocumentFlag() {
 
 function syncSurfaceAlpha() {
 	const root = window.document.documentElement;
-	root.style.setProperty('--MI-ambient-panel-alpha', `${prefer.s.ambientPanelOpacity}%`);
+	root.style.setProperty('--MI-ambient-panel-alpha', `${props.wallpaper != null ? prefer.s.wallpaperPanelOpacity : prefer.s.ambientPanelOpacity}%`);
 	root.style.setProperty('--MI-ambient-page-alpha', `${prefer.s.ambientPageOpacity}%`);
 }
 
@@ -643,6 +643,7 @@ watch(() => [prefer.s.ambientBackground, props.wallpaper], async () => {
 		resizeObserver?.observe(canvasEl.value);
 	}
 	applyEnabledState();
+	syncSurfaceAlpha();
 	void syncAudio();
 }, { flush: 'post' });
 
@@ -654,7 +655,7 @@ watch(() => [prefer.s.ambientBackgroundAudio, prefer.s.ambientBackgroundAudioSou
 	void syncAudio();
 });
 
-watch(() => [prefer.s.ambientPanelOpacity, prefer.s.ambientPageOpacity], () => {
+watch(() => [prefer.s.ambientPanelOpacity, prefer.s.ambientPageOpacity, prefer.s.wallpaperPanelOpacity], () => {
 	syncSurfaceAlpha();
 });
 </script>

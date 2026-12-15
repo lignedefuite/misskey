@@ -223,6 +223,9 @@ export const PREF_DEF = definePreferences({
 		accountDependent: true,
 		default: null as string | null,
 	},
+	wallpaperPanelOpacity: {
+		default: 80,
+	},
 	ambientBackground: {
 		default: true,
 	},

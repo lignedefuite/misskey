@@ -598,7 +598,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 											</MkSelect>
 										</MkPreferenceContainer>
 
-										<MkPreferenceContainer v-if="ambientBackground || wallpaper != null" k="ambientPanelOpacity">
+										<MkPreferenceContainer v-if="ambientBackground && wallpaper == null" k="ambientPanelOpacity">
 											<MkRange v-model="ambientPanelOpacity" :min="50" :max="100" :step="1" :textConverter="(v) => v + '%'">
 												<template #label><SearchLabel>{{ i18n.ts._ambientBackground.panelOpacity }}</SearchLabel></template>
 												<template #caption><SearchText>{{ i18n.ts._ambientBackground.panelOpacityDescription }}</SearchText></template>
@@ -615,19 +615,28 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</MkFolder>
 							</SearchMarker>
 
-							<SearchMarker :keywords="['wallpaper', 'background', 'image']">
-								<MkPreferenceContainer k="wallpaper">
-									<div :class="$style.wallpaper">
-										<div :class="$style.wallpaperHeader">
-											<div :class="$style.wallpaperTitle"><SearchLabel>{{ i18n.ts.wallpaper }}</SearchLabel></div>
-											<div :class="$style.wallpaperButtons">
-												<MkButton inline @click="setWallpaper">{{ i18n.ts.setWallpaper }}</MkButton>
-												<MkButton v-if="wallpaper != null" inline danger @click="wallpaper = null">{{ i18n.ts.removeWallpaper }}</MkButton>
+							<SearchMarker :keywords="['wallpaper', 'background', 'image', 'opacity', 'transparency']">
+								<div class="_gaps_s">
+									<MkPreferenceContainer k="wallpaper">
+										<div :class="$style.wallpaper">
+											<div :class="$style.wallpaperHeader">
+												<div :class="$style.wallpaperTitle"><SearchLabel>{{ i18n.ts.wallpaper }}</SearchLabel></div>
+												<div :class="$style.wallpaperButtons">
+													<MkButton inline @click="setWallpaper">{{ i18n.ts.setWallpaper }}</MkButton>
+													<MkButton v-if="wallpaper != null" inline danger @click="wallpaper = null">{{ i18n.ts.removeWallpaper }}</MkButton>
+												</div>
 											</div>
+											<div v-if="wallpaper != null" :class="$style.wallpaperPreview" :style="wallpaperPreviewStyle"></div>
 										</div>
-										<div v-if="wallpaper != null" :class="$style.wallpaperPreview" :style="wallpaperPreviewStyle"></div>
-									</div>
-								</MkPreferenceContainer>
+									</MkPreferenceContainer>
+
+									<MkPreferenceContainer v-if="wallpaper != null" k="wallpaperPanelOpacity">
+										<MkRange v-model="wallpaperPanelOpacity" :min="30" :max="100" :step="1" :textConverter="(v) => v + '%'">
+											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.panelOpacity }}</SearchLabel></template>
+											<template #caption><SearchText>{{ i18n.ts._ambientBackground.panelOpacityDescription }}</SearchText></template>
+										</MkRange>
+									</MkPreferenceContainer>
+								</div>
 							</SearchMarker>
 						</div>
 					</div>
@@ -1075,6 +1084,7 @@ const uiStyleOptions = computed((): { value: UiStyle | null; label: string }[] =
 
 const uiStyleSelection = ref<UiStyle | null>(uiStyleOverride.value);
 const wallpaper = prefer.model('wallpaper');
+const wallpaperPanelOpacity = prefer.model('wallpaperPanelOpacity');
 const wallpaperPreviewStyle = computed(() => wallpaper.value == null ? {} : { backgroundImage: `url(${JSON.stringify(wallpaper.value)})` });
 
 function setWallpaper(ev: PointerEvent) {
