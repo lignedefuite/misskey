@@ -219,6 +219,10 @@ export const PREF_DEF = definePreferences({
 	animation: {
 		default: !prefersReducedMotion,
 	},
+	wallpaper: {
+		accountDependent: true,
+		default: null as string | null,
+	},
 	ambientBackground: {
 		default: true,
 	},

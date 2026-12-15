@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="[$style.root, { '_forceShrinkSpacer': deviceKind === 'smartphone', [$style.ambient]: ambientBackground }]">
-	<XAmbientBackground/>
+<div :class="[$style.root, { '_forceShrinkSpacer': deviceKind === 'smartphone', [$style.ambient]: ambientSurface }]">
+	<XAmbientBackground :wallpaper="wallpaper"/>
 	<XTitlebar v-if="prefer.r.showTitlebar.value" style="flex-shrink: 0;"/>
 
 	<div :class="$style.nonTitlebarArea">
@@ -65,6 +65,8 @@ const XAnnouncements = defineAsyncComponent(() => import('@/ui/_common_/announce
 
 const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
 const ambientBackground = computed(() => prefer.s.ambientBackground);
+const wallpaper = computed(() => prefer.s.wallpaper);
+const ambientSurface = computed(() => ambientBackground.value || wallpaper.value != null);
 
 const DESKTOP_THRESHOLD = 1100;
 const MOBILE_THRESHOLD = 500;

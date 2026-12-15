@@ -670,7 +670,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 										</MkSelect>
 									</MkPreferenceContainer>
 
-									<MkPreferenceContainer v-if="ambientBackground" k="ambientPanelOpacity">
+									<MkPreferenceContainer v-if="ambientBackground || wallpaper != null" k="ambientPanelOpacity">
 										<MkRange v-model="ambientPanelOpacity" :min="50" :max="100" :step="1" :textConverter="(v) => v + '%'">
 											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.panelOpacity }}</SearchLabel></template>
 											<template #caption><SearchText>{{ i18n.ts._ambientBackground.panelOpacityDescription }}</SearchText></template>
@@ -685,6 +685,21 @@ SPDX-License-Identifier: AGPL-3.0-only
 									</MkPreferenceContainer>
 								</div>
 							</MkFolder>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['wallpaper', 'background', 'image']">
+							<MkPreferenceContainer k="wallpaper">
+								<div :class="$style.wallpaper">
+									<div :class="$style.wallpaperHeader">
+										<div :class="$style.wallpaperTitle">{{ i18n.ts.wallpaper }}</div>
+										<div :class="$style.wallpaperButtons">
+											<MkButton inline @click="setWallpaper">{{ i18n.ts.setWallpaper }}</MkButton>
+											<MkButton v-if="wallpaper != null" inline danger @click="wallpaper = null">{{ i18n.ts.removeWallpaper }}</MkButton>
+										</div>
+									</div>
+									<div v-if="wallpaper != null" :class="$style.wallpaperPreview" :style="wallpaperPreviewStyle"></div>
+								</div>
+							</MkPreferenceContainer>
 						</SearchMarker>
 					</div>
 				</MkFolder>
@@ -966,6 +981,7 @@ import type { UiStyle } from '@/ui-style.js';
 import { ensureSignin } from '@/i.js';
 import { genId } from '@/utility/id.js';
 import { suggestReload } from '@/utility/reload-suggest.js';
+import { selectFile } from '@/utility/drive.js';
 
 const $i = ensureSignin();
 
@@ -1047,6 +1063,18 @@ const uiStyleOptions = computed((): { value: UiStyle | null; label: string }[] =
 ]);
 
 const uiStyleSelection = ref<UiStyle | null>(uiStyleOverride.value);
+const wallpaper = prefer.model('wallpaper');
+const wallpaperPreviewStyle = computed(() => wallpaper.value == null ? {} : { backgroundImage: `url(${JSON.stringify(wallpaper.value)})` });
+
+function setWallpaper(ev: PointerEvent) {
+	selectFile({
+		anchorElement: ev.currentTarget ?? ev.target,
+		multiple: false,
+	}).then(file => {
+		wallpaper.value = file.url;
+	});
+}
+
 const ambientBackground = prefer.model('ambientBackground');
 const ambientBackgroundAudio = prefer.model('ambientBackgroundAudio');
 const ambientBackgroundAudioSource = prefer.model('ambientBackgroundAudioSource');
@@ -1234,3 +1262,41 @@ definePage(() => ({
 	icon: 'ti ti-adjustments',
 }));
 </script>
+
+<style lang="scss" module>
+.wallpaper {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 100%;
+}
+
+.wallpaperHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.wallpaperTitle {
+	font-weight: 600;
+}
+
+.wallpaperButtons {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.wallpaperPreview {
+	width: 100%;
+	max-width: 280px;
+	aspect-ratio: 16 / 9;
+	background-position: center;
+	background-size: cover;
+	background-repeat: no-repeat;
+	border-radius: var(--MI-radius);
+	border: solid 0.5px var(--MI_THEME-divider);
+}
+</style>

@@ -4,7 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<canvas v-if="enabled" ref="canvasEl" :class="$style.canvas" aria-hidden="true"></canvas>
+<div v-if="wallpaper" :class="$style.wallpaper" :style="wallpaperStyle" aria-hidden="true"></div>
+<canvas v-if="ambientEnabled" ref="canvasEl" :class="$style.canvas" aria-hidden="true"></canvas>
 </template>
 
 <script lang="ts" setup>
@@ -19,7 +20,15 @@ import * as os from '@/os.js';
  * wallpaper: https://steamcommunity.com/sharedfiles/filedetails/?id=3708533048
  */
 
-const enabled = computed(() => prefer.s.ambientBackground);
+const props = withDefaults(defineProps<{
+	wallpaper?: string | null;
+}>(), {
+	wallpaper: null,
+});
+
+const ambientEnabled = computed(() => prefer.s.ambientBackground && props.wallpaper == null);
+const surfaceEnabled = computed(() => prefer.s.ambientBackground || props.wallpaper != null);
+const wallpaperStyle = computed(() => props.wallpaper == null ? {} : { backgroundImage: `url(${JSON.stringify(props.wallpaper)})` });
 
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 
@@ -449,14 +458,14 @@ function stopLoop() {
 }
 
 function startLoop() {
-	if (!enabled.value || !canvasEl.value) return;
+	if (!ambientEnabled.value || !canvasEl.value) return;
 	stopLoop();
 	if (!prefer.s.animation) {
 		renderOnce();
 		return;
 	}
 	const tick = () => {
-		if (!enabled.value || window.document.hidden) {
+		if (!ambientEnabled.value || window.document.hidden) {
 			rafId = null;
 			return;
 		}
@@ -468,7 +477,7 @@ function startLoop() {
 
 function syncDocumentFlag() {
 	const root = window.document.documentElement;
-	if (enabled.value) {
+	if (surfaceEnabled.value) {
 		root.dataset.ambientBackground = 'true';
 	} else {
 		delete root.dataset.ambientBackground;
@@ -483,7 +492,7 @@ function syncSurfaceAlpha() {
 
 function applyEnabledState() {
 	syncDocumentFlag();
-	if (!enabled.value) {
+	if (!ambientEnabled.value) {
 		stopLoop();
 		gl = null;
 		program = null;
@@ -570,14 +579,14 @@ function stopAudio() {
 async function syncAudio() {
 	if (!mounted) return;
 	const requestId = ++audioRequestId;
-	if (!enabled.value || !prefer.s.ambientBackgroundAudio) {
+	if (!ambientEnabled.value || !prefer.s.ambientBackgroundAudio) {
 		stopAudio();
 		return;
 	}
 	stopAudio();
 	try {
 		await startAudio();
-		if (requestId !== audioRequestId || !enabled.value || !prefer.s.ambientBackgroundAudio) {
+		if (requestId !== audioRequestId || !ambientEnabled.value || !prefer.s.ambientBackgroundAudio) {
 			stopAudio();
 		}
 	} catch {
@@ -627,13 +636,14 @@ onBeforeUnmount(() => {
 	if (colorRefreshTimer != null) window.clearTimeout(colorRefreshTimer);
 });
 
-watch(enabled, async () => {
+watch(() => [prefer.s.ambientBackground, props.wallpaper], async () => {
 	await nextTick();
 	if (canvasEl.value) {
 		resizeObserver?.disconnect();
 		resizeObserver?.observe(canvasEl.value);
 	}
 	applyEnabledState();
+	void syncAudio();
 }, { flush: 'post' });
 
 watch(() => prefer.s.animation, () => {
@@ -650,6 +660,18 @@ watch(() => [prefer.s.ambientPanelOpacity, prefer.s.ambientPageOpacity], () => {
 </script>
 
 <style lang="scss" module>
+.wallpaper {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	width: 100%;
+	height: 100%;
+	background-position: center;
+	background-size: cover;
+	background-repeat: no-repeat;
+	pointer-events: none;
+}
+
 .canvas {
 	position: fixed;
 	inset: 0;
