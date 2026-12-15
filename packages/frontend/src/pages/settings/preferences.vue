@@ -631,7 +631,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 									</MkPreferenceContainer>
 
 									<MkPreferenceContainer v-if="wallpaper != null" k="wallpaperPanelOpacity">
-										<MkRange v-model="wallpaperPanelOpacity" :min="30" :max="100" :step="1" :textConverter="(v) => v + '%'">
+										<MkRange v-model="wallpaperPanelOpacity" :min="30" :max="100" :step="1" :continuousUpdate="true" :textConverter="(v) => v + '%'">
 											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.panelOpacity }}</SearchLabel></template>
 											<template #caption><SearchText>{{ i18n.ts._ambientBackground.panelOpacityDescription }}</SearchText></template>
 										</MkRange>

@@ -26,8 +26,8 @@ const props = withDefaults(defineProps<{
 	wallpaper: null,
 });
 
-const ambientEnabled = computed(() => prefer.s.ambientBackground && props.wallpaper == null);
-const surfaceEnabled = computed(() => prefer.s.ambientBackground || props.wallpaper != null);
+const ambientEnabled = computed(() => prefer.r.ambientBackground.value && props.wallpaper == null);
+const surfaceEnabled = computed(() => prefer.r.ambientBackground.value || props.wallpaper != null);
 const wallpaperStyle = computed(() => props.wallpaper == null ? {} : { backgroundImage: `url(${JSON.stringify(props.wallpaper)})` });
 
 const canvasEl = ref<HTMLCanvasElement | null>(null);
@@ -486,8 +486,8 @@ function syncDocumentFlag() {
 
 function syncSurfaceAlpha() {
 	const root = window.document.documentElement;
-	root.style.setProperty('--MI-ambient-panel-alpha', `${props.wallpaper != null ? prefer.s.wallpaperPanelOpacity : prefer.s.ambientPanelOpacity}%`);
-	root.style.setProperty('--MI-ambient-page-alpha', `${prefer.s.ambientPageOpacity}%`);
+	root.style.setProperty('--MI-ambient-panel-alpha', `${props.wallpaper != null ? prefer.r.wallpaperPanelOpacity.value : prefer.r.ambientPanelOpacity.value}%`);
+	root.style.setProperty('--MI-ambient-page-alpha', `${prefer.r.ambientPageOpacity.value}%`);
 }
 
 function applyEnabledState() {
@@ -636,7 +636,7 @@ onBeforeUnmount(() => {
 	if (colorRefreshTimer != null) window.clearTimeout(colorRefreshTimer);
 });
 
-watch(() => [prefer.s.ambientBackground, props.wallpaper], async () => {
+watch(() => [prefer.r.ambientBackground.value, props.wallpaper], async () => {
 	await nextTick();
 	if (canvasEl.value) {
 		resizeObserver?.disconnect();
@@ -647,15 +647,15 @@ watch(() => [prefer.s.ambientBackground, props.wallpaper], async () => {
 	void syncAudio();
 }, { flush: 'post' });
 
-watch(() => prefer.s.animation, () => {
+watch(() => prefer.r.animation.value, () => {
 	applyEnabledState();
 });
 
-watch(() => [prefer.s.ambientBackgroundAudio, prefer.s.ambientBackgroundAudioSource], () => {
+watch(() => [prefer.r.ambientBackgroundAudio.value, prefer.r.ambientBackgroundAudioSource.value], () => {
 	void syncAudio();
 });
 
-watch(() => [prefer.s.ambientPanelOpacity, prefer.s.ambientPageOpacity, prefer.s.wallpaperPanelOpacity], () => {
+watch(() => [prefer.r.ambientPanelOpacity.value, prefer.r.ambientPageOpacity.value, prefer.r.wallpaperPanelOpacity.value], () => {
 	syncSurfaceAlpha();
 });
 </script>

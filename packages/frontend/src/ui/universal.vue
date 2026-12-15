@@ -64,8 +64,8 @@ const XStatusBars = defineAsyncComponent(() => import('@/ui/_common_/statusbars.
 const XAnnouncements = defineAsyncComponent(() => import('@/ui/_common_/announcements.vue'));
 
 const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
-const ambientBackground = computed(() => prefer.s.ambientBackground);
-const wallpaper = computed(() => prefer.s.wallpaper);
+const ambientBackground = computed(() => prefer.r.ambientBackground.value);
+const wallpaper = computed(() => prefer.r.wallpaper.value);
 const ambientSurface = computed(() => ambientBackground.value || wallpaper.value != null);
 
 const DESKTOP_THRESHOLD = 1100;
