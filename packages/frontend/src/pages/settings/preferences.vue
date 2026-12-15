@@ -493,6 +493,147 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</SearchMarker>
 			</template>
 
+			<SearchMarker v-slot="slotProps" :keywords="['appearance', 'style', 'theme', 'font', 'menu', 'tab', 'background', 'ambient', 'wallpaper']">
+				<MkFolder :defaultOpen="slotProps.isParentOfTarget">
+					<template #label><SearchLabel>{{ i18n.ts.appearance }}</SearchLabel></template>
+					<template #icon><SearchIcon><i class="ti ti-palette"></i></SearchIcon></template>
+
+					<div class="_gaps_m">
+						<div class="_gaps_s">
+							<SearchMarker :keywords="['style', 'appearance', 'shape', 'radius', 'glass', 'square']">
+								<MkRadios
+									v-model="uiStyleSelection"
+									:options="uiStyleOptions"
+								>
+									<template #label><SearchLabel>{{ i18n.ts._uiStyle.title }}</SearchLabel></template>
+								</MkRadios>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['font', 'size']">
+								<MkRadios
+									v-model="fontSize"
+									:options="[
+										{ value: null, label: 'Aa', labelStyle: 'font-size: 14px;' },
+										{ value: '1', label: 'Aa', labelStyle: 'font-size: 15px;' },
+										{ value: '2', label: 'Aa', labelStyle: 'font-size: 16px;' },
+										{ value: '3', label: 'Aa', labelStyle: 'font-size: 17px;' },
+									]"
+								>
+									<template #label><SearchLabel>{{ i18n.ts.fontSize }}</SearchLabel></template>
+								</MkRadios>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['font', 'system', 'native']">
+								<MkSwitch v-model="useSystemFont">
+									<template #label><SearchLabel>{{ i18n.ts.useSystemFont }}</SearchLabel></template>
+								</MkSwitch>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['menu', 'style', 'popup', 'drawer']">
+								<MkPreferenceContainer k="menuStyle">
+									<MkSelect
+										v-model="menuStyle"
+										:items="[
+											{ label: i18n.ts.auto, value: 'auto' },
+											{ label: i18n.ts.popup, value: 'popup' },
+											{ label: i18n.ts.drawer, value: 'drawer' },
+										]"
+									>
+										<template #label><SearchLabel>{{ i18n.ts.menuStyle }}</SearchLabel></template>
+									</MkSelect>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['contextmenu', 'system', 'native']">
+								<MkPreferenceContainer k="contextMenu">
+									<MkSelect
+										v-model="contextMenu"
+										:items="[
+											{ label: i18n.ts._contextMenu.app, value: 'app' },
+											{ label: i18n.ts._contextMenu.appWithShift, value: 'appWithShift' },
+											{ label: i18n.ts._contextMenu.native, value: 'native' },
+										]"
+									>
+										<template #label><SearchLabel>{{ i18n.ts._contextMenu.title }}</SearchLabel></template>
+									</MkSelect>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['tabs', 'tabbar', 'bottom', 'under']">
+								<MkPreferenceContainer k="showPageTabBarBottom">
+									<MkSwitch v-model="showPageTabBarBottom">
+										<template #label><SearchLabel>{{ i18n.ts._settings.showPageTabBarBottom }}</SearchLabel></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker v-slot="slotProps" :keywords="['background', 'ambient', 'fluid', 'audio', 'visualizer', 'wallpaper']">
+								<MkFolder :defaultOpen="slotProps.isParentOfTarget">
+									<template #label><SearchLabel>{{ i18n.ts._ambientBackground.title }}</SearchLabel></template>
+									<template #icon><SearchIcon><i class="ti ti-bg-color"></i></SearchIcon></template>
+
+									<div class="_gaps_s">
+										<MkPreferenceContainer k="ambientBackground">
+											<MkSwitch v-model="ambientBackground">
+												<template #label><SearchLabel>{{ i18n.ts._ambientBackground.enable }}</SearchLabel></template>
+											</MkSwitch>
+										</MkPreferenceContainer>
+
+										<MkPreferenceContainer k="ambientBackgroundAudio">
+											<MkSwitch v-model="ambientBackgroundAudio" :disabled="!ambientBackground">
+												<template #label><SearchLabel>{{ i18n.ts._ambientBackground.audio }}</SearchLabel></template>
+												<template #caption><SearchText>{{ i18n.ts._ambientBackground.audioDescription }}</SearchText></template>
+											</MkSwitch>
+										</MkPreferenceContainer>
+
+										<MkPreferenceContainer v-if="ambientBackgroundAudio" k="ambientBackgroundAudioSource">
+											<MkSelect
+												v-model="ambientBackgroundAudioSource"
+												:items="[
+													{ label: i18n.ts._ambientBackground.microphone, value: 'microphone' },
+													{ label: i18n.ts._ambientBackground.display, value: 'display' },
+												]"
+											>
+												<template #label><SearchLabel>{{ i18n.ts._ambientBackground.source }}</SearchLabel></template>
+											</MkSelect>
+										</MkPreferenceContainer>
+
+										<MkPreferenceContainer v-if="ambientBackground || wallpaper != null" k="ambientPanelOpacity">
+											<MkRange v-model="ambientPanelOpacity" :min="50" :max="100" :step="1" :textConverter="(v) => v + '%'">
+												<template #label><SearchLabel>{{ i18n.ts._ambientBackground.panelOpacity }}</SearchLabel></template>
+												<template #caption><SearchText>{{ i18n.ts._ambientBackground.panelOpacityDescription }}</SearchText></template>
+											</MkRange>
+										</MkPreferenceContainer>
+
+										<MkPreferenceContainer v-if="ambientBackground" k="ambientPageOpacity">
+											<MkRange v-model="ambientPageOpacity" :min="0" :max="100" :step="1" :textConverter="(v) => v + '%'">
+												<template #label><SearchLabel>{{ i18n.ts._ambientBackground.pageOpacity }}</SearchLabel></template>
+												<template #caption><SearchText>{{ i18n.ts._ambientBackground.pageOpacityDescription }}</SearchText></template>
+											</MkRange>
+										</MkPreferenceContainer>
+									</div>
+								</MkFolder>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['wallpaper', 'background', 'image']">
+								<MkPreferenceContainer k="wallpaper">
+									<div :class="$style.wallpaper">
+										<div :class="$style.wallpaperHeader">
+											<div :class="$style.wallpaperTitle">{{ i18n.ts.wallpaper }}</div>
+											<div :class="$style.wallpaperButtons">
+												<MkButton inline @click="setWallpaper">{{ i18n.ts.setWallpaper }}</MkButton>
+												<MkButton v-if="wallpaper != null" inline danger @click="wallpaper = null">{{ i18n.ts.removeWallpaper }}</MkButton>
+											</div>
+										</div>
+										<div v-if="wallpaper != null" :class="$style.wallpaperPreview" :style="wallpaperPreviewStyle"></div>
+									</div>
+								</MkPreferenceContainer>
+							</SearchMarker>
+						</div>
+					</div>
+				</MkFolder>
+			</SearchMarker>
+
 			<SearchMarker v-slot="slotProps" :keywords="['accessibility']">
 				<MkFolder :defaultOpen="slotProps.isParentOfTarget">
 					<template #label><SearchLabel>{{ i18n.ts.accessibility }}</SearchLabel></template>
@@ -525,14 +666,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 								<MkPreferenceContainer k="animatedMfm">
 									<MkSwitch v-model="animatedMfm">
 										<template #label><SearchLabel>{{ i18n.ts.enableAnimatedMfm }}</SearchLabel></template>
-									</MkSwitch>
-								</MkPreferenceContainer>
-							</SearchMarker>
-
-							<SearchMarker :keywords="['tabs', 'tabbar', 'bottom', 'under']">
-								<MkPreferenceContainer k="showPageTabBarBottom">
-									<MkSwitch v-model="showPageTabBarBottom">
-										<template #label><SearchLabel>{{ i18n.ts._settings.showPageTabBarBottom }}</SearchLabel></template>
 									</MkSwitch>
 								</MkPreferenceContainer>
 							</SearchMarker>
@@ -579,128 +712,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</MkPreferenceContainer>
 							</SearchMarker>
 						</div>
-
-						<SearchMarker :keywords="['menu', 'style', 'popup', 'drawer']">
-							<MkPreferenceContainer k="menuStyle">
-								<MkSelect
-									v-model="menuStyle"
-									:items="[
-										{ label: i18n.ts.auto, value: 'auto' },
-										{ label: i18n.ts.popup, value: 'popup' },
-										{ label: i18n.ts.drawer, value: 'drawer' },
-									]"
-								>
-									<template #label><SearchLabel>{{ i18n.ts.menuStyle }}</SearchLabel></template>
-								</MkSelect>
-							</MkPreferenceContainer>
-						</SearchMarker>
-
-						<SearchMarker :keywords="['contextmenu', 'system', 'native']">
-							<MkPreferenceContainer k="contextMenu">
-								<MkSelect
-									v-model="contextMenu"
-									:items="[
-										{ label: i18n.ts._contextMenu.app, value: 'app' },
-										{ label: i18n.ts._contextMenu.appWithShift, value: 'appWithShift' },
-										{ label: i18n.ts._contextMenu.native, value: 'native' },
-									]"
-								>
-									<template #label><SearchLabel>{{ i18n.ts._contextMenu.title }}</SearchLabel></template>
-								</MkSelect>
-							</MkPreferenceContainer>
-						</SearchMarker>
-
-						<SearchMarker :keywords="['font', 'size']">
-							<MkRadios
-								v-model="fontSize"
-								:options="[
-									{ value: null, label: 'Aa', labelStyle: 'font-size: 14px;' },
-									{ value: '1', label: 'Aa', labelStyle: 'font-size: 15px;' },
-									{ value: '2', label: 'Aa', labelStyle: 'font-size: 16px;' },
-									{ value: '3', label: 'Aa', labelStyle: 'font-size: 17px;' },
-								]"
-							>
-								<template #label><SearchLabel>{{ i18n.ts.fontSize }}</SearchLabel></template>
-							</MkRadios>
-						</SearchMarker>
-
-						<SearchMarker :keywords="['font', 'system', 'native']">
-							<MkSwitch v-model="useSystemFont">
-								<template #label><SearchLabel>{{ i18n.ts.useSystemFont }}</SearchLabel></template>
-							</MkSwitch>
-						</SearchMarker>
-
-						<SearchMarker :keywords="['style', 'appearance', 'shape', 'radius', 'glass', 'square']">
-							<MkRadios
-								v-model="uiStyleSelection"
-								:options="uiStyleOptions"
-							>
-								<template #label><SearchLabel>{{ i18n.ts._uiStyle.title }}</SearchLabel></template>
-							</MkRadios>
-						</SearchMarker>
-
-						<SearchMarker v-slot="slotProps" :keywords="['background', 'ambient', 'fluid', 'audio', 'visualizer', 'wallpaper']">
-							<MkFolder :defaultOpen="slotProps.isParentOfTarget">
-								<template #label><SearchLabel>{{ i18n.ts._ambientBackground.title }}</SearchLabel></template>
-								<template #icon><SearchIcon><i class="ti ti-bg-color"></i></SearchIcon></template>
-
-								<div class="_gaps_s">
-									<MkPreferenceContainer k="ambientBackground">
-										<MkSwitch v-model="ambientBackground">
-											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.enable }}</SearchLabel></template>
-										</MkSwitch>
-									</MkPreferenceContainer>
-
-									<MkPreferenceContainer k="ambientBackgroundAudio">
-										<MkSwitch v-model="ambientBackgroundAudio" :disabled="!ambientBackground">
-											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.audio }}</SearchLabel></template>
-											<template #caption><SearchText>{{ i18n.ts._ambientBackground.audioDescription }}</SearchText></template>
-										</MkSwitch>
-									</MkPreferenceContainer>
-
-									<MkPreferenceContainer v-if="ambientBackgroundAudio" k="ambientBackgroundAudioSource">
-										<MkSelect
-											v-model="ambientBackgroundAudioSource"
-											:items="[
-												{ label: i18n.ts._ambientBackground.microphone, value: 'microphone' },
-												{ label: i18n.ts._ambientBackground.display, value: 'display' },
-											]"
-										>
-											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.source }}</SearchLabel></template>
-										</MkSelect>
-									</MkPreferenceContainer>
-
-									<MkPreferenceContainer v-if="ambientBackground || wallpaper != null" k="ambientPanelOpacity">
-										<MkRange v-model="ambientPanelOpacity" :min="50" :max="100" :step="1" :textConverter="(v) => v + '%'">
-											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.panelOpacity }}</SearchLabel></template>
-											<template #caption><SearchText>{{ i18n.ts._ambientBackground.panelOpacityDescription }}</SearchText></template>
-										</MkRange>
-									</MkPreferenceContainer>
-
-									<MkPreferenceContainer v-if="ambientBackground" k="ambientPageOpacity">
-										<MkRange v-model="ambientPageOpacity" :min="0" :max="100" :step="1" :textConverter="(v) => v + '%'">
-											<template #label><SearchLabel>{{ i18n.ts._ambientBackground.pageOpacity }}</SearchLabel></template>
-											<template #caption><SearchText>{{ i18n.ts._ambientBackground.pageOpacityDescription }}</SearchText></template>
-										</MkRange>
-									</MkPreferenceContainer>
-								</div>
-							</MkFolder>
-						</SearchMarker>
-
-						<SearchMarker :keywords="['wallpaper', 'background', 'image']">
-							<MkPreferenceContainer k="wallpaper">
-								<div :class="$style.wallpaper">
-									<div :class="$style.wallpaperHeader">
-										<div :class="$style.wallpaperTitle">{{ i18n.ts.wallpaper }}</div>
-										<div :class="$style.wallpaperButtons">
-											<MkButton inline @click="setWallpaper">{{ i18n.ts.setWallpaper }}</MkButton>
-											<MkButton v-if="wallpaper != null" inline danger @click="wallpaper = null">{{ i18n.ts.removeWallpaper }}</MkButton>
-										</div>
-									</div>
-									<div v-if="wallpaper != null" :class="$style.wallpaperPreview" :style="wallpaperPreviewStyle"></div>
-								</div>
-							</MkPreferenceContainer>
-						</SearchMarker>
 					</div>
 				</MkFolder>
 			</SearchMarker>
@@ -954,6 +965,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, watch } from 'vue';
 import { langs } from '@@/js/config.js';
 import * as Misskey from 'misskey-js';
+import type { UiStyle } from '@/ui-style.js';
 import MkSwitch from '@/components/MkSwitch.vue';
 import MkSelect from '@/components/MkSelect.vue';
 import MkRadios from '@/components/MkRadios.vue';
@@ -977,7 +989,6 @@ import { globalEvents } from '@/events.js';
 import { claimAchievement } from '@/utility/achievements.js';
 import { instance } from '@/instance.js';
 import { uiStyleOverride, setUiStyle } from '@/ui-style.js';
-import type { UiStyle } from '@/ui-style.js';
 import { ensureSignin } from '@/i.js';
 import { genId } from '@/utility/id.js';
 import { suggestReload } from '@/utility/reload-suggest.js';
