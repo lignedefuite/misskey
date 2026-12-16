@@ -330,7 +330,7 @@ function onTextClick(ev: MouseEvent): void {
 
 	const id = appearNote?.id;
 	if (id == null) return;
-	router.push('/notes/:noteId/:initialTab?', { noteId: id });
+	router.push('/notes/:noteId/:initialTab?', { params: { noteId: id } });
 }
 
 // 自分の投稿に限り、閲覧注意コンテンツとCWを既定で展開する
